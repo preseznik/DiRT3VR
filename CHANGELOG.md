@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- Fix: views shown on the flat screen in VR (**Flat screen in VR** and Toggle VR) cut DiRT 3's menus off at the sides (#4b87b732, iztok's test). In VR the game draws at the headset's nearly square size and keeps the view's height, so a menu laid out for 16:9 lost its sides. The flat screen is now a 16:9 picture: the game's view is widened to 16:9 with its usual height, and the menus and HUD use the same 16:9 layout as the stereo HUD panel. The desktop window shows that picture squeezed sideways while a flat view is on. Screens without a 3D scene, such as loading screens, keep the old square screen. Native build and tests only; not yet checked in a headset.
+## 0.1.32 — whole menus on the flat screen in VR (Experimental)
+
+- Fix: views shown on the flat screen in VR (**Flat screen in VR** and Toggle VR) cut DiRT 3's menus off at the sides (#4b87b732, iztok's test). In VR the game draws at the headset's nearly square size and keeps the view's height, so a menu laid out for 16:9 lost its sides. The flat screen is now a 16:9 picture: the game's view is widened to 16:9 with its usual height, and the menus and HUD use the same 16:9 layout as the stereo HUD panel. The desktop window shows that picture squeezed sideways while a flat view is on. Screens without a 3D scene, such as loading screens, keep the old square screen. iztok checked it in the headset.
 
 ## 0.1.31 — your own DiRT 3 controls in direct practice (Experimental)
 
