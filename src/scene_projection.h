@@ -50,6 +50,10 @@ public:
     // The water reflection's draw for one eye: its renderer, its context and the mirrored camera.
     struct Reflection {};
     ProjectionScope(Reflection, void* renderer, void* context, void* cameraA, void* cameraB, const XrFovf& fov) noexcept;
+    // The flat virtual screen's single pass: the game's own camera and vertical view, widened to aspect
+    // (width / height) in the nearly square headset-sized backbuffer, an anamorphic 16:9 picture.
+    struct Widescreen {};
+    ProjectionScope(Widescreen, void* renderer, void* context, void* cameraA, void* cameraB, float aspect) noexcept;
     ~ProjectionScope();
     ProjectionScope(const ProjectionScope&) = delete;
     ProjectionScope& operator=(const ProjectionScope&) = delete;
@@ -64,6 +68,7 @@ private:
     void* cameraA_{};
     void* cameraB_{};
     XrFovf fov_{};
+    float aspect_{}; // Nonzero: Widescreen, and fov_ is unused.
     const std::vector<LightCall>* lights_{};
     unsigned uploads_{};
     bool valid_{};
@@ -75,6 +80,8 @@ private:
 namespace projection_detail {
 using Matrix = std::array<float, 16>;
 bool ApplyProjection(Matrix& projection, const Matrix& view, Matrix& combined, const XrFovf& fov) noexcept;
+// The same, keeping the projection's vertical lens and centre and setting its horizontal lens for aspect.
+bool ApplyAspect(Matrix& projection, const Matrix& view, Matrix& combined, float aspect) noexcept;
 bool VisibilityMatrix(const CameraRecord& a, const CameraRecord& b,
                       const std::array<float, 56>& nativeVolume, Matrix& matrix) noexcept;
 // Tree volumes use each tree type's shorter cull distance as their far plane;

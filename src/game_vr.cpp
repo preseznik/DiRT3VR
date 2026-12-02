@@ -42,6 +42,7 @@ static_assert(SeatPanelImage::Width==XrRuntime::SeatPanelWidth && SeatPanelImage
 void RuntimeLog(const char*) noexcept;
 std::wstring EnvironmentPath(const wchar_t* variable);
 bool GameInFront();
+constexpr float FlatAspect=16.f/9.f; // The flat virtual screen's picture (RenderFlatScene).
 struct PrototypeState {
     DWORD ownerThread=GetCurrentThreadId();
     DiagnosticLogger log{};
@@ -69,6 +70,8 @@ struct PrototypeState {
     RecenterPoll toggle;
     bool flat{}; // Toggle VR: the player switched to the flat virtual screen.
     unsigned flatViews{}; // flatviews::Group bits the player sends to the flat screen (#48208327).
+    bool flatWidescreen{}; // This frame's flat pass drew a 16:9 picture (RenderFlatScene); Present takes it.
+    int flatReported=-1;
     bool basisPending=true;
     unsigned basisSamples{};
     bool rendering{}, windowReported{};
@@ -565,6 +568,7 @@ void VrBeforePresent(IDXGISwapChain* chain) noexcept {
         if(InteractiveVrEnabled()) AttachWindow(*state,chain);
         if(StopRequested(*state)) return;
         RenderingScope rendering(*state);
+        const bool flatWidescreen=std::exchange(state->flatWidescreen,false);
         RecenterKey(*state);
         if(InteractiveVrEnabled()) ToggleKey(*state);
         if(state->pendingFrame) {
@@ -625,13 +629,49 @@ void VrBeforePresent(IDXGISwapChain* chain) noexcept {
         if(!frame) { if(state->xr.Exiting()) Stop(*state,"runtime-unavailable"); return; }
         auto eye=frame.AcquireEye(0);
         const bool ready=eye && state->presenter.Draw(back.Get(),eye.Target(),eye.Width(),eye.Height()) && eye.Complete();
-        if(!ready || !frame.SubmitScreen(float(desc.Width)/float(desc.Height))) {
+        if(!ready || !frame.SubmitScreen(flatWidescreen ? FlatAspect : float(desc.Width)/float(desc.Height))) {
             frame.Abort(); Stop(*state,"screen-frame-incomplete"); return;
         }
         frametiming::Submitted(false);
         if(state->xr.ScreenSubmitted()<=3 || state->xr.ScreenSubmitted()%300==0)
-            state->log("XR screen submitted=%llu aspect=%u/%u",state->xr.ScreenSubmitted(),desc.Width,desc.Height);
+            state->log("XR screen submitted=%llu aspect=%u/%u widescreen=%u",state->xr.ScreenSubmitted(),desc.Width,desc.Height,flatWidescreen);
     } catch(...) { Stop(*state,"present-exception"); }
+}
+// The flat virtual screen's pass (Toggle VR, the player's flat views). The headset-sized backbuffer is
+// nearly square and DiRT 3 keeps a view's height, so its 16:9 menus lost their sides on the screen. Here
+// the camera is widened to 16:9 and the interface drawn on the stereo HUD's 16:9 canvas, then composited
+// back: the backbuffer holds one anamorphic 16:9 picture, which Present shows on a 16:9 screen. True when
+// it does. False with rendered 0 leaves the native pass to the caller, as before.
+bool RenderFlatScene(PrototypeState& state,void* renderer,void* lists,void* a,void* b,void* context,void* scene,void* flags,
+                     uint64_t sequence,VrInnerFn realInner,unsigned& rendered) {
+    if(!state.attempted || !state.resolution.width || !NativeStereoDisabled(renderer)) return false;
+    ComPtr<ID3D11Texture2D> back; std::filesystem::path directory;
+    if(!AcquireDiagnosticBackbuffer(&back,directory)) return false;
+    ProjectionScope projection(ProjectionScope::Widescreen{},renderer,context,a,b,FlatAspect);
+    if(!projection.Valid()) return false;
+    struct EndCapture { HudCapture& hud; ~EndCapture() { hud.End(); } } endCapture{state.hud};
+    if(!state.hud.Begin(back.Get(),sequence)) return false;
+    ++rendered; // An exception after entry must not trigger a second engine call.
+    {
+        HudDrawScope capture(state.hud,0);
+        realInner(renderer,lists,a,b,context,scene,flags);
+    }
+    state.hud.End();
+    const bool failed=state.hud.Failed();
+    bool composited=true;
+    if(auto* image=state.hud.Current(sequence)) {
+        ComPtr<ID3D11RenderTargetView> target;
+        D3D11_TEXTURE2D_DESC desc{}; back->GetDesc(&desc);
+        composited=SUCCEEDED(state.device->CreateRenderTargetView(back.Get(),nullptr,&target)) &&
+            state.hudPresenter.Draw(image,target.Get(),desc.Width,desc.Height,TexturePresenter::Mode::Composite);
+    }
+    const bool widescreen=projection.Valid() && projection.Uploads()>0 && !failed && composited;
+    if(state.log && int(widescreen)!=state.flatReported) {
+        state.log("XR flat screen main=%llu widescreen=%u uploads=%u hud_draws=%u canvas=%u hud_failed=%u composited=%u",
+            sequence,widescreen,projection.Uploads(),state.hud.Draws(),state.hud.CanvasDraws(),failed,composited);
+        state.flatReported=int(widescreen);
+    }
+    return widescreen;
 }
 bool RenderVrScene(void* renderer,void* lists,void* a,void* b,void* context,void* scene,void* flags,
                    uint64_t sequence,VrInnerFn realInner,DiagnosticLogger logger) noexcept {
@@ -656,8 +696,11 @@ bool RenderVrScene(void* renderer,void* lists,void* a,void* b,void* context,void
             }
             if(!camera.stereoEligible) return false;
             cockpit=camera.kind==CameraKind::Cockpit;
-            if(state->flat) return false; // Toggle VR: the engine's own pass goes to the virtual screen.
-            if(state->flatViews & flatviews::Classify(camera.name.data())) return false; // The player's flat views, the same way.
+            // Toggle VR, and the player's flat views the same way: one pass for the virtual screen.
+            if(state->flat || (state->flatViews & flatviews::Classify(camera.name.data()))) {
+                state->flatWidescreen=RenderFlatScene(*state,renderer,lists,a,b,context,scene,flags,sequence,realInner,rendered);
+                return rendered!=0;
+            }
         }
         if(!NativeStereoDisabled(renderer)) { Stop(*state,"native-driver-stereo-contract"); return false; }
         const auto base=reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));

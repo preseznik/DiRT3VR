@@ -335,11 +335,8 @@ bool NativeStereoDisabledAt(void* renderer, uintptr_t imageBase) noexcept {
         Read(static_cast<unsigned char*>(device) + 0x4d60, &stereoCount, sizeof(stereoCount)) && stereoCount <= 0 &&
         Read(static_cast<unsigned char*>(device) + 0x4d78, &vendorHandle, sizeof(vendorHandle)) && !vendorHandle;
 }
-bool ApplyProjection(Matrix& projection, const Matrix& view, Matrix& combined, const XrFovf& fov) noexcept {
-    for(float value : projection) if(!std::isfinite(value)) return false;
-    for(float value : view) if(!std::isfinite(value)) return false;
-    auto replacement = projection;
-    if(!math::ApplyFov(replacement.data(), fov)) return false;
+namespace {
+bool Combine(Matrix& projection, const Matrix& view, Matrix& combined, const Matrix& replacement) noexcept {
     Matrix product{};
     for(unsigned row = 0; row < 4; ++row) for(unsigned column = 0; column < 4; ++column) {
         for(unsigned index = 0; index < 4; ++index)
@@ -348,6 +345,24 @@ bool ApplyProjection(Matrix& projection, const Matrix& view, Matrix& combined, c
     }
     projection = replacement; combined = product;
     return true;
+}
+}
+bool ApplyProjection(Matrix& projection, const Matrix& view, Matrix& combined, const XrFovf& fov) noexcept {
+    for(float value : projection) if(!std::isfinite(value)) return false;
+    for(float value : view) if(!std::isfinite(value)) return false;
+    auto replacement = projection;
+    if(!math::ApplyFov(replacement.data(), fov)) return false;
+    return Combine(projection, view, combined, replacement);
+}
+bool ApplyAspect(Matrix& projection, const Matrix& view, Matrix& combined, float aspect) noexcept {
+    for(float value : projection) if(!std::isfinite(value)) return false;
+    for(float value : view) if(!std::isfinite(value)) return false;
+    // A perspective projection (as ApplyFov requires) with a sane vertical lens: 1/py at most 16.
+    if(!std::isfinite(aspect) || aspect < .25f || aspect > 4.f || projection[11] != -1.f || projection[15] != 0.f ||
+       projection[5] < .0625f || projection[5] > 100.f) return false;
+    auto replacement = projection;
+    replacement[0] = projection[5]/aspect;
+    return Combine(projection, view, combined, replacement);
 }
 namespace {
 bool VisibilityBox(const CameraRecord& a, const CameraRecord& b, const std::array<float, 56>& nativeVolume,
@@ -406,7 +421,8 @@ struct ProjectionHooks {
                 self == expectedDevice && IsPointer(self, base + DeviceTableRva) && IsPointer(context, base + ContextTableRva) &&
                 Read(bytes + 0x110, projection.data(), 64) && Read(bytes + 0x150, view.data(), 64) && Read(bytes + 0x190, combined.data(), 64);
             const auto oldProjection = projection, oldCombined = combined;
-            if(read && projection_detail::ApplyProjection(projection, view, combined, scope->fov_) &&
+            if(read && (scope->aspect_ ? projection_detail::ApplyAspect(projection, view, combined, scope->aspect_) :
+                                         projection_detail::ApplyProjection(projection, view, combined, scope->fov_)) &&
                WriteMatrices(context, projection, combined, oldProjection, oldCombined)) ++scope->uploads_;
             else { scope->valid_ = false; Report("XR projection rejected; original camera retained"); }
         }
@@ -565,6 +581,12 @@ ProjectionScope::ProjectionScope(void* renderer, void* context, void* cameraA, v
 ProjectionScope::ProjectionScope(Reflection, void* renderer, void* context, void* cameraA, void* cameraB, const XrFovf& fov) noexcept
     : previous_(current), renderer_(renderer), context_(context), cameraA_(cameraA), cameraB_(cameraB), fov_(fov) {
     valid_ = active.load(std::memory_order_acquire) && !previous_ && math::ValidFov(fov) && ReflectionIdentity(renderer, context, cameraA, cameraB);
+    current = this;
+}
+ProjectionScope::ProjectionScope(Widescreen, void* renderer, void* context, void* cameraA, void* cameraB, float aspect) noexcept
+    : previous_(current), renderer_(renderer), context_(context), cameraA_(cameraA), cameraB_(cameraB), aspect_(aspect) {
+    valid_ = active.load(std::memory_order_acquire) && !previous_ && std::isfinite(aspect) && aspect > 0 &&
+        Identity(renderer, context, cameraA, cameraB);
     current = this;
 }
 ProjectionScope::~ProjectionScope() { current = previous_; }
