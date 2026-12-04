@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.34 — D-BOX motion rigs keep working (Experimental)
+
 - Fix: a D-BOX motion rig stopped moving when DiRT 3 was started with **Launch VR** (a D-BOX owner's report). DiRT 3's default motion setting, `ip="dbox"`, isn't a network address: with it DiRT 3 loads D-BOX's own plug-in and drives the rig through it. 0.1.33 replaced it for VR sessions, to get the telemetry for engine and braking rumble. With D-BOX's software installed, the launcher now leaves that setting as it is; engine and braking rumble are then off, and the session log says why. **Controller rumble** strength still works. Without D-BOX's software nothing changes. Not yet tried with a D-BOX rig.
 
 ## 0.1.33 — stronger controller rumble (Experimental)
