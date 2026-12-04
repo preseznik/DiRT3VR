@@ -7,7 +7,11 @@ Imports System.Xml.Linq
 ' engine or braking rumble has telemetry to come from.
 '
 ' The telemetry comes from the player's <motion> element in hardware_settings_config.xml as it is before the session:
-' - off, or DiRT 3's default ip="dbox": session. A VR session's graphics file turns it on to 127.0.0.1:SessionPort with
+' - on with DiRT 3's default ip="dbox", and D-BOX's software on this PC (DboxInstalled): no engine or braking rumble,
+'   and the file stays as it is. ip="dbox" is not an address: dirt3_game.exe then loads D-BOX's LiveMotion plug-in
+'   (Program Files\D-BOX\Gaming\LiveMotion\dbox_grid) and drives a D-BOX motion rig through it, without UDP. 0.1.33
+'   replaced it for VR sessions, and a player's rig stopped moving in launcher sessions (4 Dec 2026).
+' - off, or ip="dbox" without D-BOX's software: session. A VR session's graphics file turns it on to 127.0.0.1:SessionPort with
 '   extradata 3, one packet per frame (StageMotion, an approved part of the graphics transform); the renderer keeps the
 '   packets on this PC. Restored with the rest of the file after the session.
 ' - on to a real address with extradata 3: own. The file stays as it is; the renderer reads each packet on that port
@@ -68,8 +72,9 @@ Public Module RumbleLaunch
     End Function
 
     ' sessionAllowed: whether this session can turn the telemetry on (a VR session's graphics file); without it, only
-    ' the player's own extradata 3 telemetry is used.
-    Public Function Plan(graphics As Byte(), settings As LauncherSettings, sessionAllowed As Boolean) As TelemetryPlan
+    ' the player's own extradata 3 telemetry is used. dboxInstalled: for tests; Nothing looks for D-BOX's software on
+    ' this PC (DboxInstalled), only when the telemetry is on with ip="dbox".
+    Public Function Plan(graphics As Byte(), settings As LauncherSettings, sessionAllowed As Boolean, Optional dboxInstalled As Boolean? = Nothing) As TelemetryPlan
         If Not Effects(settings) Then Return New TelemetryPlan
         Dim root = ReadRoot(graphics)
         Dim motions = If(root?.Elements("motion").ToArray(), Array.Empty(Of XElement)())
@@ -77,7 +82,11 @@ Public Module RumbleLaunch
         Dim motion = motions(0)
         Dim enabled = String.Equals(motion.Attribute("enabled")?.Value, "true", StringComparison.OrdinalIgnoreCase)
         Dim ip = If(motion.Attribute("ip")?.Value, "").Trim()
-        If Not enabled OrElse ip = "" OrElse String.Equals(ip, "dbox", StringComparison.OrdinalIgnoreCase) Then
+        Dim dbox = String.Equals(ip, "dbox", StringComparison.OrdinalIgnoreCase)
+        If enabled AndAlso dbox AndAlso If(dboxInstalled, RumbleLaunch.DboxInstalled()) Then
+            Return New TelemetryPlan With {.Note = "No engine or braking rumble: DiRT 3's motion output goes to D-BOX (ip=""dbox"" with D-BOX's software on this PC), and is left as it is."}
+        End If
+        If Not enabled OrElse ip = "" OrElse dbox Then
             If sessionAllowed Then Return New TelemetryPlan With {.Mode = "session", .Port = SessionPort}
             Return New TelemetryPlan With {.Note = "No engine or braking rumble on the monitor: they need DiRT 3's motion telemetry, which only Launch VR turns on for the session. With your own UDP telemetry on, extradata 3, they work here too."}
         End If
@@ -87,6 +96,24 @@ Public Module RumbleLaunch
         If Not portValid Then Return New TelemetryPlan With {.Note = "No engine or braking rumble: your own motion telemetry has no valid port."}
         If Not extraValid OrElse extra < 3 Then Return New TelemetryPlan With {.Note = "No engine or braking rumble: your own motion telemetry (" & ip & ":" & port.ToString(Globalization.CultureInfo.InvariantCulture) & ") sends extradata " & If(motion.Attribute("extradata")?.Value, "0") & "; they need extradata 3. Your telemetry setting is left as it is."}
         Return New TelemetryPlan With {.Mode = "own", .Port = port}
+    End Function
+
+    ' D-BOX's software on this PC: its folder under either Program Files (DiRT 3 looks for D-BOX\Gaming\LiveMotion
+    ' there), or HKLM\SOFTWARE\D-BOX in the 32- or 64-bit registry view.
+    Public Function DboxInstalled() As Boolean
+        Dim roots = {Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Environment.GetEnvironmentVariable("ProgramW6432")}
+        For Each folder In roots
+            If Not String.IsNullOrEmpty(folder) AndAlso Directory.Exists(Path.Combine(folder, "D-BOX")) Then Return True
+        Next
+        Try
+            For Each view In {Microsoft.Win32.RegistryView.Registry32, Microsoft.Win32.RegistryView.Registry64}
+                Using machine = Microsoft.Win32.RegistryKey.OpenBaseKey(Microsoft.Win32.RegistryHive.LocalMachine, view), key = machine.OpenSubKey("SOFTWARE\D-BOX")
+                    If key IsNot Nothing Then Return True
+                End Using
+            Next
+        Catch ex As Exception When TypeOf ex Is System.Security.SecurityException OrElse TypeOf ex Is UnauthorizedAccessException OrElse TypeOf ex Is IOException
+        End Try
+        Return False
     End Function
 
     ' DIRT3VR_RUMBLE and DIRT3VR_RUMBLE_FX for the renderer: only what differs from off.
