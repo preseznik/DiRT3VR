@@ -298,6 +298,7 @@ Public Class InteractiveSession
         Try
             Await Game.WaitForExitAsync()
             Dim exitCode = Game.ExitCode
+            Dim steamHint = SteamCheck.ExitHint(exitCode, SteamCheck.Lifetime(Game))
             ' A seat position saved in the menu just before DiRT 3 closed is kept too.
             Try
                 FinalSeatCommit = SeatChannel.SaveCommit(context, SeatMenu)
@@ -319,7 +320,11 @@ Public Class InteractiveSession
                 Dim theater = SteamVrTheater.RestorePending(context, steamVrFolder)
                 If theater <> "" Then message &= " " & theater
             End If
-            If exitCode <> 0 Then message &= $" Exit code 0x{exitCode:X8}. Open logs for details."
+            If steamHint IsNot Nothing Then
+                message = steamHint & " " & message
+            ElseIf exitCode <> 0 Then
+                message &= $" Exit code 0x{exitCode:X8}. Open logs for details."
+            End If
             Session.WriteLaunchStatus(context, "closed", message, Game.Id, StartedUtc, exitCode, mode:="experimental-interactive")
             Return message
         Finally

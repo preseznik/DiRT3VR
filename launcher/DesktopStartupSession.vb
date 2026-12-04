@@ -180,6 +180,7 @@ Public NotInheritable Class DesktopStartupSession
         Try
             Await Game.WaitForExitAsync()
             Dim exitCode = Game.ExitCode
+            Dim steamHint = SteamCheck.ExitHint(exitCode, SteamCheck.Lifetime(Game))
             ' A seat position or field of view saved in the menu just before DiRT 3 closed is kept too.
             Try
                 FinalSeatCommit = SeatChannel.SaveCommit(context, SeatMenu)
@@ -190,7 +191,7 @@ Public NotInheritable Class DesktopStartupSession
             ' Another DiRT 3 process still closing gets up to 30 s; after that the restore names it and refuses.
             Await InstallContext.WaitUntilClosedAsync(InstallContext.CloseGrace)
             Await RecoveryWorker.RecoverAsync(context)
-            Return "DiRT 3 closed (exit code 0x" & exitCode.ToString("X8") & "). DiRT3VR's temporary files were removed."
+            Return If(steamHint, "DiRT 3 closed (exit code 0x" & exitCode.ToString("X8") & ").") & " DiRT3VR's temporary files were removed."
         Finally
             Game.Dispose() : lease.Dispose()
         End Try

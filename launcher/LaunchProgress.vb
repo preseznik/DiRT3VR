@@ -8,6 +8,8 @@ Public Class LaunchProgressState
     Public Property Finished As Boolean
     Public Property WindowReady As Boolean
     Public Property Message As String = "Waiting for the game window…"
+    ' Replaces the Steam check in tests.
+    Public Property FindSteam As Func(Of Boolean)
 
     Public Sub New(pid As Integer, started As DateTime)
         ProcessId = pid : StartedUtc = started
@@ -20,7 +22,8 @@ Public Class LaunchProgressState
             Finished = True : Return
         End If
         If exited Then
-            Message = "DiRT 3 exited before its game window appeared" & If(exitCode.HasValue, $" (exit code 0x{exitCode.GetValueOrDefault():X8})", "") & ". Open logs for details."
+            Message = If(SteamCheck.ExitHint(exitCode, elapsed, FindSteam),
+                         "DiRT 3 exited before its game window appeared" & If(exitCode.HasValue, $" (exit code 0x{exitCode.GetValueOrDefault():X8})", "") & ". Open logs for details.")
             Finished = True
         ElseIf GameWindow.IsRenderWindowClass(windowClass) Then
             WindowReady = True : Finished = True

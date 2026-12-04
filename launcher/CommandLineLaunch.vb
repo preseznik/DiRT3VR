@@ -104,7 +104,7 @@ Public Module CommandLineLaunch
                         output.WriteLine("DiRT 3 started (process " & game.Id.ToString(Globalization.CultureInfo.InvariantCulture) & ").")
                         output.Flush()
                         game.WaitForExit()
-                        output.WriteLine("DiRT 3 closed (exit code 0x" & game.ExitCode.ToString("X8", Globalization.CultureInfo.InvariantCulture) & ").")
+                        output.WriteLine(If(SteamCheck.ExitHint(game.ExitCode, SteamCheck.Lifetime(game)), "DiRT 3 closed (exit code 0x" & game.ExitCode.ToString("X8", Globalization.CultureInfo.InvariantCulture) & ")."))
                     End Using
                 End If
             End If
