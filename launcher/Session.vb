@@ -19,6 +19,7 @@ Public Module Session
         If settings.SkipStartupMovies Then Throw New IOException("Startup logo skipping requires the managed startup session.")
         If settings.LaunchMode = "direct" Then Throw New IOException("Direct practice requires the managed desktop session.")
         If settings.CockpitSteeringShakeOff Then Throw New IOException("Cockpit steering-wheel shake requires the managed desktop session.")
+        If RumbleLaunch.Wanted(settings) Then Throw New IOException("Controller rumble requires the managed desktop session.")
         Using lease = InteractiveSession.AcquireLease(context)
         context.RequireClosed() : context.ValidateGame()
         If New OwnedFileTransaction(context).Pending Then Throw New IOException("File recovery is pending. Choose Restore original files before launching.")

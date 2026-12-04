@@ -31,6 +31,11 @@ Public Class RecoveryJournal
     Public Property Effects As List(Of String)
     <System.Text.Json.Serialization.JsonIgnore(Condition:=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)>
     Public Property BaseSchema As Integer?
+    ' A VR session whose graphics file also turned DiRT 3's motion telemetry on for engine and braking rumble (#91571fbe;
+    ' approved transform RumbleLaunch.StageMotion). Only written when set, like GraphicsQuality: older launchers ignore
+    ' the field, so the graphics file doesn't match their transform and they refuse the journal.
+    <System.Text.Json.Serialization.JsonIgnore(Condition:=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)>
+    Public Property MotionTelemetry As Boolean?
 End Class
 
 ' What to do with a graphics file that changed during the session beyond DiRT3VR's own values.
@@ -93,7 +98,8 @@ Public Class OwnedFileTransaction
     End Function
 
     Public Sub Prepare(changes As IReadOnlyDictionary(Of String, Byte()), Optional experimental As Boolean = False, Optional apply As Boolean = True, Optional vrQuality As IDictionary(Of String, String) = Nothing,
-                       Optional seats As IReadOnlyDictionary(Of String, SeatOffset) = Nothing, Optional monitorRenderer As Boolean = False, Optional effects As IReadOnlyList(Of String) = Nothing)
+                       Optional seats As IReadOnlyDictionary(Of String, SeatOffset) = Nothing, Optional monitorRenderer As Boolean = False, Optional effects As IReadOnlyList(Of String) = Nothing,
+                       Optional motion As Boolean = False)
         context.RequireClosed()
         If Pending Then Throw New IOException("File recovery is pending. Restore original files first.")
         If changes.Count = 0 Then Return
@@ -116,6 +122,7 @@ Public Class OwnedFileTransaction
         Dim hasStartup = baseChanges.ContainsKey("startup")
         Dim quality = GraphicsCatalog.Current.Normalize(vrQuality)
         If quality.Count > 0 AndAlso Not (experimental AndAlso baseChanges.ContainsKey("graphics")) Then Throw New IOException("VR graphics quality belongs to a VR session.")
+        If motion AndAlso Not (experimental AndAlso baseChanges.ContainsKey("graphics")) Then Throw New IOException("The session's motion telemetry belongs to a VR session's graphics file.")
         ' Schema 4: a VR session with a direct practice config (and optionally startup). Schema 5: a desktop
         ' direct practice session (config and renderer, optionally startup; no graphics or restrictions).
         Dim hasDirect = baseChanges.ContainsKey("direct")
@@ -149,7 +156,7 @@ Public Class OwnedFileTransaction
         Dim journal As New RecoveryJournal With {.Schema = If(extended, 11, baseSchema), .BaseSchema = If(extended, If(baseChanges.Count = 0, 0, baseSchema), CType(Nothing, Integer?)),
                                                  .Effects = If(extended, edits.ToList(), Nothing), .InstallId = context.Id, .GraphicsPath = context.GraphicsPath, .GraphicsQuality = If(quality.Count > 0, quality, Nothing),
                                                  .Seats = If(hasSeats, seats.ToDictionary(Function(pair) pair.Key, Function(pair) pair.Value.Copy(), StringComparer.Ordinal), Nothing),
-                                                 .ActionMaps = If(hasMaps, mapCount, CType(Nothing, Integer?))}
+                                                 .ActionMaps = If(hasMaps, mapCount, CType(Nothing, Integer?)), .MotionTelemetry = If(motion, True, CType(Nothing, Boolean?))}
         Dim prepared = journal.Schema >= 2
         If experimental Then
             Dim required = {"graphics", "proxy", "restrictions"}.Concat(If(hasStartup, {"startup"}, Array.Empty(Of String)())).Concat(If(hasDirect, {"direct"}, Array.Empty(Of String)())).Concat(If(hasEffects, {MotionBlur.Target}, Array.Empty(Of String)())).Order().ToArray()
@@ -240,7 +247,7 @@ Public Class OwnedFileTransaction
         Select Case target
             Case "graphics"
                 Dim size = ExperimentalFiles.AppliedGraphicsSize(applied)
-                expected = ExperimentalFiles.Graphics(original, size.Width, size.Height, vrQuality, ExperimentalFiles.AppliedMultisampling(applied))
+                expected = ExperimentalFiles.Graphics(original, size.Width, size.Height, vrQuality, ExperimentalFiles.AppliedMultisampling(applied), journal.MotionTelemetry.GetValueOrDefault())
             Case "restrictions" : expected = ExperimentalFiles.Restrictions(original)
             Case "startup" : expected = StartupMovies.Patch(original)
             Case "direct" : DirectPractice.Validate(applied) : expected = applied
@@ -387,6 +394,7 @@ Public Class OwnedFileTransaction
         End Select
         If Not {6, 7, 8, 9, 10, 12}.Contains(schema) AndAlso journal.Seats IsNot Nothing Then Throw New IOException("Invalid recovery journal. Backups were preserved.")
         If Not {8, 9, 12}.Contains(schema) AndAlso journal.ActionMaps IsNot Nothing Then Throw New IOException("Invalid recovery journal. Backups were preserved.")
+        If journal.MotionTelemetry IsNot Nothing AndAlso (Not journal.MotionTelemetry.Value OrElse Not journal.Entries.Any(Function(entry) entry.Target = "graphics")) Then Throw New IOException("Invalid recovery journal. Backups were preserved.")
         Return journal
     End Function
 
@@ -502,7 +510,7 @@ Public Class OwnedFileTransaction
                         If graphicsChoice = GraphicsRecoveryChoice.RestoreOriginal Then
                             replacement = OriginalBytes(entry)
                         ElseIf graphicsChoice = GraphicsRecoveryChoice.KeepGameChanges Then
-                            replacement = ExperimentalFiles.RestoreSessionValues(File.ReadAllBytes(target), OriginalBytes(entry), journal.GraphicsQuality)
+                            replacement = ExperimentalFiles.RestoreSessionValues(File.ReadAllBytes(target), OriginalBytes(entry), journal.GraphicsQuality, journal.MotionTelemetry.GetValueOrDefault())
                             mergeRefused = replacement Is Nothing
                         End If
                     End If
@@ -531,7 +539,7 @@ Public Class OwnedFileTransaction
             Dim conflicts = Inspect(journal, True).Where(Function(pair) pair.Value.State = EntryState.Conflict).Select(Function(pair) pair.Key).ToArray()
             If Not conflicts.SequenceEqual({"graphics"}) OrElse Not File.Exists(context.GraphicsPath) Then Return GraphicsConflictKind.None
             Dim entry = journal.Entries.Single(Function(item) item.Target = "graphics")
-            Return If(ExperimentalFiles.RestoreSessionValues(File.ReadAllBytes(context.GraphicsPath), OriginalBytes(entry), journal.GraphicsQuality) Is Nothing, GraphicsConflictKind.NotMergeable, GraphicsConflictKind.Mergeable)
+            Return If(ExperimentalFiles.RestoreSessionValues(File.ReadAllBytes(context.GraphicsPath), OriginalBytes(entry), journal.GraphicsQuality, journal.MotionTelemetry.GetValueOrDefault()) Is Nothing, GraphicsConflictKind.NotMergeable, GraphicsConflictKind.Mergeable)
         Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
             Return GraphicsConflictKind.None
         End Try
@@ -594,7 +602,7 @@ Public Class OwnedFileTransaction
                 state = EntryState.Applied
             ElseIf allowGameRewrites AndAlso journal.Schema >= 2 AndAlso entry.Target = "graphics" AndAlso File.Exists(target) Then
                 Dim bytes = File.ReadAllBytes(target)
-                state = If(ExperimentalFiles.SameXml(bytes, applied), EntryState.Applied, If(ExperimentalFiles.OnlySessionValuesChanged(bytes, applied), EntryState.Rewritten, EntryState.Conflict))
+                state = If(ExperimentalFiles.SameXml(bytes, applied), EntryState.Applied, If(ExperimentalFiles.OnlySessionValuesChanged(bytes, applied, journal.MotionTelemetry.GetValueOrDefault()), EntryState.Rewritten, EntryState.Conflict))
             Else
                 state = EntryState.Conflict
             End If

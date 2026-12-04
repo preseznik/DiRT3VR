@@ -1,8 +1,8 @@
 ' Desktop launches with temporary game-folder changes need a process-lifetime owner: startup logo
 ' skipping, seat positions on the monitor, direct practice, which installs DiRT3VR's renderer (as a
 ' plain pass-through, no VR) for its player-control fix, the in-game seat menu on the monitor, which
-' installs it for the menu (#c137c681), anisotropic filtering other than the game's (#15714dd2), and bloom or
-' light streaks + lens flares turned off (#3c6d6ffa), which edit DiRT 3's effect files for the session.
+' installs it for the menu (#c137c681), anisotropic filtering other than the game's (#15714dd2), controller rumble
+' (#91571fbe), and bloom or light streaks + lens flares turned off (#3c6d6ffa), which edit DiRT 3's effect files for the session.
 ' Ordinary desktop launching remains unchanged and never installs the renderer.
 Public NotInheritable Class DesktopStartupSession
     Private ReadOnly context As InstallContext
@@ -38,9 +38,9 @@ Public NotInheritable Class DesktopStartupSession
     End Function
 
     ' Whether the session installs DiRT3VR's renderer: direct practice, the seat menu on the monitor,
-    ' anisotropic filtering other than the game's, or the steering animation correction.
+    ' anisotropic filtering other than the game's, the steering animation correction, or controller rumble.
     Public Shared Function NeedsRenderer(settings As LauncherSettings) As Boolean
-        Return settings.LaunchMode = "direct" OrElse SeatChannel.OnDesktop(settings) OrElse settings.DesktopAnisotropy <> 0 OrElse settings.CockpitSteeringShakeOff
+        Return settings.LaunchMode = "direct" OrElse SeatChannel.OnDesktop(settings) OrElse settings.DesktopAnisotropy <> 0 OrElse settings.CockpitSteeringShakeOff OrElse RumbleLaunch.Wanted(settings)
     End Function
 
     ' The temporary changes: the startup definitions and/or the direct practice config plus the renderer,
@@ -73,7 +73,8 @@ Public NotInheritable Class DesktopStartupSession
     ' Direct practice on the desktop: the benchmark start with the player-control fix and laps. The
     ' renderer only observes presentation (DIRT3VR_DIAGNOSTICS, needed for the lap count) and logs.
     ' seatChannelName: the monitor seat menu's shared memory (its desktop flag marks the monitor session).
-    Public Shared Function StartInfo(context As InstallContext, settings As LauncherSettings, logDirectory As String, Optional directDevices As IReadOnlyList(Of String) = Nothing, Optional seatChannelName As String = Nothing) As ProcessStartInfo
+    ' telemetry: where engine and braking rumble get DiRT 3's telemetry (RumbleLaunch.Plan; only the player's own here).
+    Public Shared Function StartInfo(context As InstallContext, settings As LauncherSettings, logDirectory As String, Optional directDevices As IReadOnlyList(Of String) = Nothing, Optional seatChannelName As String = Nothing, Optional telemetry As RumbleLaunch.TelemetryPlan = Nothing) As ProcessStartInfo
         Dim start = Session.DesktopStartInfo(context)
         If seatChannelName IsNot Nothing Then
             start.Environment(SeatChannel.EnvironmentName) = seatChannelName
@@ -82,11 +83,12 @@ Public NotInheritable Class DesktopStartupSession
         End If
         Anisotropy.Configure(start, settings.DesktopAnisotropy)
         Session.ConfigureSteeringShake(start, settings)
-        If settings.LaunchMode <> "direct" AndAlso seatChannelName Is Nothing AndAlso settings.DesktopAnisotropy = 0 AndAlso Not settings.CockpitSteeringShakeOff Then Return start
+        RumbleLaunch.Configure(start, settings, telemetry)
+        If settings.LaunchMode <> "direct" AndAlso seatChannelName Is Nothing AndAlso settings.DesktopAnisotropy = 0 AndAlso Not settings.CockpitSteeringShakeOff AndAlso Not RumbleLaunch.Wanted(settings) Then Return start
         If Not Path.IsPathFullyQualified(logDirectory) Then Throw New IOException("The session log path must be absolute.")
         start.Environment("DIRT3VR_LOG_DIR") = logDirectory
         ' The renderer runs the monitor menu, like direct practice's lap count, from its Present hook; anisotropic
-        ' filtering and the steering animation correction need it too.
+        ' filtering, the steering animation correction and controller rumble need it too (rumble logs there).
         start.Environment("DIRT3VR_DIAGNOSTICS") = "1"
         If settings.LaunchMode <> "direct" Then Return start
         DirectPractice.AddStart(start, settings, directDevices)
@@ -118,16 +120,18 @@ Public NotInheritable Class DesktopStartupSession
             For Each pair In post.Files
                 changes.Add(pair.Key, pair.Value)
             Next
+            ' Engine and braking rumble on the monitor only with the player's own extradata 3 telemetry (#91571fbe).
+            Dim telemetry = RumbleLaunch.Plan(RumbleLaunch.ReadGraphics(context), settings, sessionAllowed:=False)
             Dim logs = Path.Combine(context.UserRoot, "logs", "session-" & Guid.NewGuid().ToString("N"))
             If settings.LaunchMode <> "direct" AndAlso NeedsRenderer(settings) Then
                 SafeFiles.NoLinks(logs) : Directory.CreateDirectory(logs)
                 SafeFiles.SaveJson(Path.Combine(logs, "session.json"), New With {.schema = 1, .mode = If(SeatChannel.OnDesktop(settings), SeatMenuMode, RendererMode), .startedUtc = DateTime.UtcNow, .launchMode = settings.LaunchMode,
-                                                                                .desktopFov = settings.DesktopFov, .seatCars = seats.Offsets.Keys.ToArray(), .desktopAnisotropy = settings.DesktopAnisotropy, .bloomOff = Not settings.DesktopBloom, .glareOff = Not settings.DesktopGlare, .colourOff = Not settings.DesktopColourFilter, .depthBlurOff = Not settings.DesktopDepthBlur, .palettesSwapped = post.Files.ContainsKey(PostEffects.PaletteTarget)})
+                                                                                .desktopFov = settings.DesktopFov, .seatCars = seats.Offsets.Keys.ToArray(), .desktopAnisotropy = settings.DesktopAnisotropy, .bloomOff = Not settings.DesktopBloom, .glareOff = Not settings.DesktopGlare, .colourOff = Not settings.DesktopColourFilter, .depthBlurOff = Not settings.DesktopDepthBlur, .palettesSwapped = post.Files.ContainsKey(PostEffects.PaletteTarget), .rumble = RumbleLaunch.Summary(settings, telemetry), .rumbleNote = telemetry.Note})
             End If
             If settings.LaunchMode = "direct" Then
                 SafeFiles.NoLinks(logs) : Directory.CreateDirectory(logs)
                 ' Marks the folder as a desktop session, so Last VR session skips it.
-                SafeFiles.SaveJson(Path.Combine(logs, "session.json"), New With {.schema = 1, .mode = DirectMode, .profileControls = If(actionMaps.ProfileSource <> "", Path.GetFileName(actionMaps.ProfileSource), ""), .startedUtc = DateTime.UtcNow, .launchMode = settings.LaunchMode, .directRoute = settings.DirectRoute, .directCar = settings.DirectCar, .directLaps = DirectPractice.Laps(settings), .directOpponents = DirectPractice.Opponents(settings), .directOpponentCars = settings.DirectOpponentCars, .directDifficulty = DirectPractice.Difficulty(settings), .directAfterFinish = settings.DirectAfterFinish, .directAssists = DirectPractice.Assists(settings), .directConditions = DirectPractice.Conditions(settings), .drivingMaps = actionMaps.Devices.Select(Function(d) d.DeviceName & " (" & d.BaseFile & ")").ToArray(), .drivingSkipped = actionMaps.Skipped.ToArray(), .directDevices = actionMaps.PreferredDevices, .desktopAnisotropy = settings.DesktopAnisotropy, .bloomOff = Not settings.DesktopBloom, .glareOff = Not settings.DesktopGlare, .colourOff = Not settings.DesktopColourFilter, .depthBlurOff = Not settings.DesktopDepthBlur, .palettesSwapped = post.Files.ContainsKey(PostEffects.PaletteTarget)})
+                SafeFiles.SaveJson(Path.Combine(logs, "session.json"), New With {.schema = 1, .mode = DirectMode, .profileControls = If(actionMaps.ProfileSource <> "", Path.GetFileName(actionMaps.ProfileSource), ""), .startedUtc = DateTime.UtcNow, .launchMode = settings.LaunchMode, .directRoute = settings.DirectRoute, .directCar = settings.DirectCar, .directLaps = DirectPractice.Laps(settings), .directOpponents = DirectPractice.Opponents(settings), .directOpponentCars = settings.DirectOpponentCars, .directDifficulty = DirectPractice.Difficulty(settings), .directAfterFinish = settings.DirectAfterFinish, .directAssists = DirectPractice.Assists(settings), .directConditions = DirectPractice.Conditions(settings), .drivingMaps = actionMaps.Devices.Select(Function(d) d.DeviceName & " (" & d.BaseFile & ")").ToArray(), .drivingSkipped = actionMaps.Skipped.ToArray(), .directDevices = actionMaps.PreferredDevices, .desktopAnisotropy = settings.DesktopAnisotropy, .bloomOff = Not settings.DesktopBloom, .glareOff = Not settings.DesktopGlare, .colourOff = Not settings.DesktopColourFilter, .depthBlurOff = Not settings.DesktopDepthBlur, .palettesSwapped = post.Files.ContainsKey(PostEffects.PaletteTarget), .rumble = RumbleLaunch.Summary(settings, telemetry), .rumbleNote = telemetry.Note})
             End If
             settings.Save(context)
             DesktopGraphics.Apply(context, settings, monitor)
@@ -142,7 +146,7 @@ Public NotInheritable Class DesktopStartupSession
             If SeatChannel.OnDesktop(settings) Then
                 seatMenu = New SeatChannel(settings, seats.Offsets, desktop:=True, launchFov:=If(seats.Offsets.Values.Any(Function(offset) offset.Fov <> 0), settings.DesktopFov, 0))
             End If
-            game = Process.Start(StartInfo(context, settings, logs, actionMaps.PreferredDevices, seatMenu?.Name))
+            game = Process.Start(StartInfo(context, settings, logs, actionMaps.PreferredDevices, seatMenu?.Name, telemetry))
             If game Is Nothing Then Throw New IOException("DiRT 3 could not start.")
             Session.WriteLaunchStatus(context, "starting", "Waiting for the game window. DiRT3VR's temporary files are removed after exit.", game.Id, DateTime.UtcNow, mode:=If(settings.LaunchMode = "direct", "direct-practice", "desktop"))
             Return New DesktopStartupSession(context, game, lease) With {.DrivingNote = actionMaps.Note, .EffectsNote = effectsNote, .SeatsSkipped = seats.Skipped, .SeatMenu = seatMenu, .LogDirectory = If(NeedsRenderer(settings), logs, "")}

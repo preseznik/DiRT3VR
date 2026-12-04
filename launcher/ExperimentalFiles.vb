@@ -22,7 +22,8 @@ Public Module ExperimentalFiles
 
     ' vrQuality: VR-only graphics quality choices (GraphicsCatalog), part of this temporary transform.
     ' multisampling: the VR anti-aliasing (LauncherSettings.VrAntiAliasingChoices, #c8076a1e), "off" by default.
-    Public Function Graphics(data As Byte(), Optional width As Integer = 1280, Optional height As Integer = 720, Optional vrQuality As IDictionary(Of String, String) = Nothing, Optional multisampling As String = "off") As Byte()
+    ' motion: DiRT 3's motion telemetry on for the session, for engine and braking rumble (#91571fbe, RumbleLaunch.StageMotion).
+    Public Function Graphics(data As Byte(), Optional width As Integer = 1280, Optional height As Integer = 720, Optional vrQuality As IDictionary(Of String, String) = Nothing, Optional multisampling As String = "off", Optional motion As Boolean = False) As Byte()
         HeadsetResolution.ValidateSceneSize(width, height)
         If Not LauncherSettings.VrAntiAliasingChoices.Contains(multisampling) Then Throw New IOException("Unsupported VR anti-aliasing.")
         Dim document = ReadXml(data), root = document.Root
@@ -45,6 +46,7 @@ Public Module ExperimentalFiles
             Next
         Next
         If vrQuality IsNot Nothing Then GraphicsCatalog.Current.Apply(root, vrQuality)
+        If motion Then RumbleLaunch.StageMotion(root)
         Return Encoding.UTF8.GetBytes(document.ToString(SaveOptions.DisableFormatting))
     End Function
 
@@ -120,7 +122,8 @@ Public Module ExperimentalFiles
     ' True when the current file differs from what the VR session wrote only in values the session
     ' owns. DiRT 3 does this when it starts (for example 1280x720 at 100 Hz instead of the headset
     ' size), so restoring the original settings loses nothing that was changed during the session.
-    Public Function OnlySessionValuesChanged(current As Byte(), applied As Byte()) As Boolean
+    ' motion: the session also owns the motion telemetry attributes (RumbleLaunch.StageMotion).
+    Public Function OnlySessionValuesChanged(current As Byte(), applied As Byte(), Optional motion As Boolean = False) As Boolean
         Dim a = SettingsDocument(current), b = SettingsDocument(applied)
         If a Is Nothing OrElse b Is Nothing Then Return False
         For Each document In {a, b}
@@ -131,6 +134,7 @@ Public Module ExperimentalFiles
                 Next
             Next
             FindOne(document.Root, "graphics_card/resolution").Elements("refreshRate").Remove()
+            If motion Then RumbleLaunch.RemoveMotion(document.Root)
         Next
         Return XNode.DeepEquals(CanonicalDocument(a), CanonicalDocument(b))
     End Function
@@ -138,9 +142,11 @@ Public Module ExperimentalFiles
     ' Keeps what changed in DiRT 3 during the session but puts back the original's values for
     ' everything the session owns. Nothing when the current file isn't DiRT 3's settings XML.
     ' vrQuality: the session's VR-only quality choices; their attributes go back to the original too.
-    Public Function RestoreSessionValues(current As Byte(), original As Byte(), Optional vrQuality As IDictionary(Of String, String) = Nothing) As Byte()
+    ' motion: so do the motion telemetry attributes, when the session turned the telemetry on (RumbleLaunch.StageMotion).
+    Public Function RestoreSessionValues(current As Byte(), original As Byte(), Optional vrQuality As IDictionary(Of String, String) = Nothing, Optional motion As Boolean = False) As Byte()
         Dim target = SettingsDocument(current), source = SettingsDocument(original)
         If target Is Nothing OrElse source Is Nothing Then Return Nothing
+        If motion AndAlso Not RumbleLaunch.RestoreMotion(target.Root, source.Root) Then Return Nothing
         For Each pair In GraphicsCatalog.Current.Normalize(vrQuality)
             For Each key In GraphicsCatalog.Current.Categories.First(Function(category) category.Field = pair.Key).Find(pair.Value).Attributes.Keys
                 Dim parts = key.Split("@"c)
@@ -184,14 +190,14 @@ Public Module ExperimentalFiles
         Return value
     End Function
 
-    Public Function Changes(context As InstallContext, Optional width As Integer = 1280, Optional height As Integer = 720, Optional skipStartupMovies As Boolean = False, Optional vrQuality As IDictionary(Of String, String) = Nothing, Optional multisampling As String = "off") As IReadOnlyDictionary(Of String, Byte())
+    Public Function Changes(context As InstallContext, Optional width As Integer = 1280, Optional height As Integer = 720, Optional skipStartupMovies As Boolean = False, Optional vrQuality As IDictionary(Of String, String) = Nothing, Optional multisampling As String = "off", Optional motion As Boolean = False) As IReadOnlyDictionary(Of String, Byte())
         Dim payload = Path.Combine(context.PackageRoot, "payload", "d3d11.dll")
         For Each target In {context.GraphicsPath, Path.Combine(context.GameRoot, "system", "hardware_settings_restrictions.xml"), payload}
             SafeFiles.NoLinks(target)
             If Not File.Exists(target) Then Throw New IOException("Required experimental VR file is missing: " & target)
         Next
         Dim preparedFiles As New Dictionary(Of String, Byte()) From {
-            {"proxy", File.ReadAllBytes(payload)}, {"graphics", Graphics(File.ReadAllBytes(context.GraphicsPath), width, height, vrQuality, multisampling)},
+            {"proxy", File.ReadAllBytes(payload)}, {"graphics", Graphics(File.ReadAllBytes(context.GraphicsPath), width, height, vrQuality, multisampling, motion)},
             {"restrictions", Restrictions(File.ReadAllBytes(Path.Combine(context.GameRoot, "system", "hardware_settings_restrictions.xml")))}}
         If skipStartupMovies Then preparedFiles.Add("startup", StartupMovies.ReadPatch(context))
         Return preparedFiles

@@ -97,6 +97,10 @@ Public Class MainForm
     Private ReadOnly vrAntiAliasing As New ComboBox With {.Name = "VrAntiAliasing", .DropDownStyle = ComboBoxStyle.DropDownList}
     ' VR field of view and helmet view (#16a86c75, #47d16d40).
     Private ReadOnly vrFieldOfView As New ValueSlider("VrFieldOfView", LauncherSettings.MinimumVrFieldOfView, 100, 100, "%")
+    ' Controller rumble (#91571fbe): 100-400% in 10% steps; engine and braking 0-100% in 5% steps, 0 shown as Off.
+    Private ReadOnly rumbleStrength As New ValueSlider("RumbleStrength", 10, 40, LauncherSettings.DefaultRumbleStrength \ 10, valueLabels:=RumbleLabels(10, 40, 10, ""), recommendedValue:=LauncherSettings.DefaultRumbleStrength \ 10)
+    Private ReadOnly rumbleEngine As New ValueSlider("RumbleEngine", 0, 20, LauncherSettings.DefaultRumbleEngine \ 5, valueLabels:=RumbleLabels(0, 20, 5, "Off"), recommendedValue:=LauncherSettings.DefaultRumbleEngine \ 5)
+    Private ReadOnly rumbleBraking As New ValueSlider("RumbleBraking", 0, 20, LauncherSettings.DefaultRumbleBraking \ 5, valueLabels:=RumbleLabels(0, 20, 5, "Off"), recommendedValue:=LauncherSettings.DefaultRumbleBraking \ 5)
     Private ReadOnly vrHelmetView As New CheckBox With {.Name = "VrHelmetView", .Text = "Helmet view: crop only the top and bottom", .AutoSize = True, .Enabled = False}
     Private headsetResolution As HeadsetResolution
     Private ReadOnly resolutionSummary As New Label With {.Name = "VrResolutionSummary", .AutoSize = True}
@@ -661,6 +665,14 @@ Public Class MainForm
         Dim liveInput As New Button With {.Name = "LiveInput", .Text = "Live input and force feedback…", .AutoSize = True}
         general.Controls.Add(liveInput)
         general.Controls.Add(Info("Shows your wheel, pedals, shifter and controllers as Windows sees them, and tests rumble or force feedback. It doesn't change DiRT 3's controls."))
+        Field(general, "Controller rumble", rumbleStrength)
+        general.Controls.Add(Info(RumbleHelp))
+        Field(general, "Engine", rumbleEngine)
+        Field(general, "Braking", rumbleBraking)
+        general.Controls.Add(Info(RumbleEffectsHelp))
+        tips.SetToolTip(rumbleStrength, RumbleHelp)
+        tips.SetToolTip(rumbleEngine, RumbleEffectsHelp)
+        tips.SetToolTip(rumbleBraking, RumbleEffectsHelp)
         AddHandler liveInput.Click, Sub()
                                         Using monitor As New DrivingInputMonitor(DrivingInput.LibraryPath(context))
                                             monitor.ShowDialog(Me)
@@ -1070,6 +1082,7 @@ Public Class MainForm
         toggleKey = settings.ToggleVrKey : toggleModifiers = settings.ToggleVrModifiers : toggleDevice = settings.ToggleVrDevice : capturingToggle = False : UpdateToggleLabels()
         seatMenuDesktop.Checked = settings.SeatMenuOnDesktop
         cockpitSteeringShakeOff.Checked = settings.CockpitSteeringShakeOff
+        rumbleStrength.Value = settings.RumbleStrength \ 10 : rumbleEngine.Value = settings.RumbleEngine \ 5 : rumbleBraking.Value = settings.RumbleBraking \ 5
         recenterKeepLevel.Checked = settings.RecenterKeepLevel
         renderScale.Value = settings.VrRenderScale
         hudDistance.Value = CInt(settings.HudDistance * 2D) : hudFollow.Checked = settings.HudFollowView
@@ -1121,7 +1134,8 @@ Public Class MainForm
             .DirectGearbox = directGearbox, .DirectAbs = directPicker.AssistStates.Abs, .DirectStability = directPicker.AssistStates.Stability,
             .DirectCornerBraking = directPicker.AssistStates.CornerBraking, .DirectThrottle = directPicker.AssistStates.Throttle, .DirectSteering = directPicker.AssistStates.Steering,
             .SeatOffsets = seatPicker.Offsets, .SeatSameForAll = seatPicker.SameForAll, .SeatAllCars = seatPicker.AllCars, .StartInCockpit = seatPicker.StartInCockpit, .SeatOnDesktop = seatPicker.OnDesktop,
-            .CockpitSteady = seatPicker.SteadyCamera, .CockpitHideDriver = seatPicker.HidesDriver, .CockpitHideCoDriver = seatPicker.HidesCoDriver, .CockpitSteeringShakeOff = cockpitSteeringShakeOff.Checked, .DesktopFov = seatPicker.DesktopFieldOfView}
+            .CockpitSteady = seatPicker.SteadyCamera, .CockpitHideDriver = seatPicker.HidesDriver, .CockpitHideCoDriver = seatPicker.HidesCoDriver, .CockpitSteeringShakeOff = cockpitSteeringShakeOff.Checked, .DesktopFov = seatPicker.DesktopFieldOfView,
+            .RumbleStrength = rumbleStrength.Value * 10, .RumbleEngine = rumbleEngine.Value * 5, .RumbleBraking = rumbleBraking.Value * 5}
     End Function
 
     Private Sub RememberSavedSettings()
@@ -1452,6 +1466,11 @@ Public Class MainForm
         End Try
     End Sub
 
+    ' Slider labels for low..high in steps of step percent; zero reads as zeroLabel when given.
+    Private Shared Function RumbleLabels(low As Integer, high As Integer, stepPercent As Integer, zeroLabel As String) As String()
+        Return Enumerable.Range(low, high - low + 1).Select(Function(value) If(value = 0 AndAlso zeroLabel <> "", zeroLabel, (value * stepPercent).ToString(Globalization.CultureInfo.CurrentCulture) & "%")).ToArray()
+    End Function
+
     Private Shared Function Info(text As String, Optional bold As Boolean = False) As Label
         Dim label As New Label With {.Text = text, .AutoSize = True, .UseMnemonic = False, .Margin = New Padding(0, 4, 0, 12)}
         If bold Then label.Font = New Font("Segoe UI", 11, FontStyle.Bold)
@@ -1527,6 +1546,7 @@ Public Class MainForm
                 "Use your existing keyboard, controller or wheel bindings in DiRT 3." & vbCrLf & vbCrLf &
                 "Driving controls… binds your wheel, pedals, shifter, controller and keys for direct practice, with Launch and Launch VR. A direct start doesn't load your DiRT 3 profile, so DiRT3VR reads the controls saved in it (from Steam's copy of your DiRT 3 save, never changed) and direct practice starts from those: actions you don't bind here keep your own DiRT 3 binding. With Direct practice starts from my DiRT 3 controls off, or without a saved profile, DiRT 3 uses its default preset for each device. DiRT 3 saves control changes only when you leave its Controls menu and quit through its menus; ending the session or closing the window can lose them. It also skips the Press Start screen, where DiRT 3 normally picks your controller, so DiRT3VR gives the player one device: the one you pick under Drives with, else the device you bound steering to (or the one with most bindings), since DiRT 3 drives with one device per player; without bindings here DiRT 3 picks the keyboard. Gearbox chooses automatic gears (DiRT 3's default), sequential, H-pattern or H-pattern with clutch for direct practice; Save keeps it with the bindings. The Binding wizard asks for the essentials (steering, pedals, clutch, handbrake, gear up and down, change view, look back and pause), then offers the H-pattern shifter, flashback and replays, menus, and look and horn; Skip keeps an action's current binding, and only finished groups are kept. Key… and Device… rebind one action, Calibrate… sets an axis's direction, dead zone and saturation, Wheel rotation… sets how far you turn your wheel for full steering lock (your wheel's rotation and the rotation you want in DiRT 3 set the steering saturation), and Xbox preset loads DiRT 3's own Xbox controller layout. Presets save and load whole binding sets. For each bound device the session writes a complete action map (DiRT 3's own map for that device with your bindings in place) and lists it in actionmap\actionMapPaths.xml; both are removed after exit, like DiRT3VR's other temporary changes. Two identical devices share one map, as DiRT 3 tells devices apart by name. Also in Normal launches (on by default) writes the same maps for Normal launches; there DiRT 3 loads your profile and still picks your controller at its Press Start screen, so press a button on the wheel or controller you want to drive with." & vbCrLf & vbCrLf &
                 "Live input and force feedback shows your wheel, pedals, shifter and controllers as Windows reports them and tests rumble or force feedback on each one. It reads devices without taking them over and changes no game or Windows setting. Close DiRT 3 before testing force feedback." & vbCrLf & vbCrLf &
+                RumbleHelp & vbCrLf & vbCrLf & RumbleEffectsHelp & vbCrLf & vbCrLf &
                 recenter & " recenters the headset view while DiRT 3 is in front. To change it, click the key under VR and seat controls and press another key, optionally with Ctrl, Alt or Shift; Esc cancels. DiRT 3 still receives the key, so pick one the game doesn't use. Alt+Tab, Alt+F4 and Ctrl+Alt+Delete are reserved." & vbCrLf & vbCrLf &
                 "Bind a button… adds a controller, wheel or button-box button, or a D-pad / hat direction, as another way to recenter. During VR the launcher watches it only while DiRT 3 is in front, without taking the device over. Clear removes it." & vbCrLf & vbCrLf &
                 "Toggle VR key (F6 by default) switches the headset between VR and a flat screen in front of you while DiRT 3 is in front, for a view that looks wrong or uncomfortable; press it again to go back. Every VR session starts in VR. Toggle VR button adds a controller, wheel or button-box button for the same, watched like the recenter button. No key removes the key. DiRT 3 also receives the key or button, so pick one the game doesn't use (F9 is its Replay UI key)." & vbCrLf & vbCrLf &
@@ -1571,6 +1591,10 @@ Public Class MainForm
         HelpSession As String = "During a session", HelpGraphics As String = "Graphics", HelpControls As String = "Controls and recentering",
         HelpRuntime As String = "VR runtime and headset check", HelpSettings As String = "Settings, profiles and defaults",
         HelpRestore As String = "Restoring original files", HelpUpdates As String = "Updates", HelpFiles As String = "Files and logs", HelpAbout As String = "About DiRT3VR"
+
+    ' Controller rumble (#91571fbe), under Controls → General and in the Controls topic.
+    Private Const RumbleHelp As String = "Controller rumble makes DiRT 3's own Xbox controller rumble stronger, since the game's is weak: 100% is the game's own, 300% by default, up to 400%. Turning vibration off in DiRT 3 still turns the game's rumble off. With a strength other than 100%, or engine or braking rumble on, Launch installs DiRT3VR's renderer for the session too and removes it after exit."
+    Private Const RumbleEffectsHelp As String = "Engine and Braking add rumble DiRT 3 doesn't have, made from its motion telemetry: Engine hums with the revs and pulses at the rev limiter, Braking rumbles as you brake at speed, with a fast pulse when the wheels lock. Off turns either off (40% and 60% by default). Only a controller you drive with gets them: one DiRT 3 rumbles, or whose buttons, sticks or triggers you used in the last 20 seconds. Launch VR turns DiRT 3's motion telemetry on for the session and keeps it on this PC. If your own UDP telemetry is on (for SimHub or a motion rig) with extradata 3, DiRT3VR reads it and still sends it on; on the monitor, engine and braking rumble need that own telemetry. The session log says where the telemetry came from."
 
     ' An Instructions link that opens one topic.
     Private Function TopicLink(topic As String) As LinkLabel

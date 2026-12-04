@@ -4,6 +4,7 @@
 #endif
 #include <windows.h>
 #include <dinput.h>
+#include <xinput.h>
 #include <cstdint>
 #include <functional>
 
@@ -87,5 +88,11 @@ bool Ready();
 // a controller type whose filter is missing (#bd820b32).
 struct Filters { bool keyboard{},directInput{},xinput{}; };
 Filters Installed();
+
+// Controller rumble's in-use check (#91571fbe, rumble.cpp): told about each of the game's own
+// Xbox pad reads, before the seat menu's filter. The pad hook has one owner, so this shares it:
+// without the seat menu only the XInput hook goes in. Returns whether that hook is in.
+using XboxObserver=void (*)(DWORD slot,const XINPUT_GAMEPAD& pad);
+bool ObserveXbox(XboxObserver observer);
 
 }

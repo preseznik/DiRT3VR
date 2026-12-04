@@ -248,6 +248,16 @@ Public Class LauncherSettings
     Public Property CockpitHideCoDriver As Boolean
     ' Visual steering-wheel rumble only, in desktop and VR cockpit animation (#97f9c211).
     Public Property CockpitSteeringShakeOff As Boolean = True
+    ' Controller rumble (#91571fbe, ported from GRID Autosport VR 0.2.16; RumbleLaunch, src/rumble.h): the strength of
+    ' DiRT 3's own Xbox controller rumble, 100-400% in 10% steps (100 = the game's own), and engine and braking rumble
+    ' the game doesn't have, 0-100% in 5% steps (0 = off). On by default; an invalid saved value falls back to its
+    ' default. Machine and controller preferences, so settings profiles keep the local values.
+    Public Const DefaultRumbleStrength As Integer = 300
+    Public Const DefaultRumbleEngine As Integer = 40
+    Public Const DefaultRumbleBraking As Integer = 60
+    Public Property RumbleStrength As Integer = DefaultRumbleStrength
+    Public Property RumbleEngine As Integer = DefaultRumbleEngine
+    Public Property RumbleBraking As Integer = DefaultRumbleBraking
     ' The cockpit field of view on the monitor (#b330cc4f): degrees added to each car's own, 0 = DiRT 3's.
     ' Launch writes it into the cars' camera files for the session; VR uses the headset's own field of view.
     Public Property DesktopFov As Integer
@@ -413,6 +423,9 @@ Public Class LauncherSettings
         If Not VrAntiAliasingChoices.Contains(VrAntiAliasing) Then Throw New IOException("Choose Off, 2× or 4× VR anti-aliasing.")
         If Not AnisotropyLevels.Contains(DesktopAnisotropy) OrElse Not AnisotropyLevels.Contains(VrAnisotropy) Then Throw New IOException("Choose Use game setting, Off, 2×, 4×, 8× or 16× anisotropic filtering.")
         If DesktopFov < -SeatOffset.FovNarrower OrElse DesktopFov > SeatOffset.FovWider Then Throw New IOException("Choose a cockpit field of view between " & SeatOffset.FovNarrower & "° narrower and " & SeatOffset.FovWider & "° wider.")
+        If RumbleStrength < 100 OrElse RumbleStrength > 400 OrElse RumbleStrength Mod 10 <> 0 Then RumbleStrength = DefaultRumbleStrength
+        If RumbleEngine < 0 OrElse RumbleEngine > 100 OrElse RumbleEngine Mod 5 <> 0 Then RumbleEngine = DefaultRumbleEngine
+        If RumbleBraking < 0 OrElse RumbleBraking > 100 OrElse RumbleBraking Mod 5 <> 0 Then RumbleBraking = DefaultRumbleBraking
         Dim seats As New Dictionary(Of String, SeatOffset)(StringComparer.Ordinal)
         For Each pair In If(SeatOffsets, New Dictionary(Of String, SeatOffset)).OrderBy(Function(item) item.Key, StringComparer.Ordinal)
             If EventCatalog.Current.FindCar(pair.Key) Is Nothing Then Throw New IOException("Seat positions name an unknown car.")

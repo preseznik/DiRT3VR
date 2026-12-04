@@ -180,12 +180,29 @@ template<bool Unicode> HRESULT STDMETHODCALLTYPE CreateDevice(IDirectInput8W* se
 // Xbox pads: XInput.
 using XboxFn=DWORD (WINAPI*)(DWORD,XINPUT_STATE*);
 XboxFn xbox{};
+std::atomic<XboxObserver> xboxObserver{};
 DWORD WINAPI Xbox(DWORD slot,XINPUT_STATE* output) {
     const auto result=xbox(slot,output);
     if(result!=ERROR_SUCCESS || !output || !GameCaller(_ReturnAddress())) return result;
+    // Rumble sees what the player pressed, before the menu hides its buttons from the game.
+    if(const auto observe=xboxObserver.load()) observe(slot,output->Gamepad);
     const auto current=policy.load();
     if(current && current->filterXbox) current->filterXbox(slot,output->Gamepad.wButtons);
     return result;
+}
+// DiRT 3 links xinput1_3.dll (by ordinal), the same export as XInputGetState. Shared by the seat
+// menu and controller rumble; installed once.
+MH_STATUS InstallXbox() {
+    static std::once_flag once;
+    static MH_STATUS status=MH_UNKNOWN;
+    std::call_once(once,[] {
+        const auto initialized=MH_Initialize();
+        if(initialized!=MH_OK && initialized!=MH_ERROR_ALREADY_INITIALIZED) { status=initialized; return; }
+        status=MH_ERROR_MODULE_NOT_FOUND;
+        if(auto* library=LoadLibraryExW(L"xinput1_3.dll",nullptr,LOAD_LIBRARY_SEARCH_SYSTEM32))
+            status=Hook(reinterpret_cast<void*>(GetProcAddress(library,"XInputGetState")),reinterpret_cast<void*>(Xbox),reinterpret_cast<void**>(&xbox));
+    });
+    return status;
 }
 
 Filters installed;
@@ -229,10 +246,7 @@ bool InstallHooks() {
         }
     }
 
-    // DiRT 3 links xinput1_3.dll (by ordinal), the same export as XInputGetState.
-    MH_STATUS pads=MH_ERROR_MODULE_NOT_FOUND;
-    if(auto* library=LoadLibraryExW(L"xinput1_3.dll",nullptr,LOAD_LIBRARY_SEARCH_SYSTEM32))
-        pads=Hook(reinterpret_cast<void*>(GetProcAddress(library,"XInputGetState")),reinterpret_cast<void*>(Xbox),reinterpret_cast<void**>(&xbox));
+    const auto pads=InstallXbox();
     installed={keys==MH_OK,deviceHooks,pads==MH_OK};
     if(logLine) logLine("Seat input filters: keyboard=%d directinput=%d xinput=%d (raw=%s probe=0x%08lx reads=%s/%s/%s factory=%s/%s xinput=%s)",
         int(installed.keyboard),int(installed.directInput),int(installed.xinput),MH_StatusToString(keys),static_cast<unsigned long>(probed),
@@ -250,5 +264,9 @@ bool Install(Policy next,void (*log)(const char*,...)) {
 }
 bool Ready() { return ready; }
 Filters Installed() { return installed; }
+bool ObserveXbox(XboxObserver observer) {
+    xboxObserver.store(observer);
+    return InstallXbox()==MH_OK;
+}
 
 }
