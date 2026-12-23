@@ -48,7 +48,8 @@ Public Module CommandLineLaunch
             polls += 1
             If polls Mod 6 = 0 Then
                 Try
-                    If SeatChannel.SaveCommit(context, channel) IsNot Nothing Then output?.WriteLine("Seat position saved from the in-game menu.")
+                    Dim commit = SeatChannel.SaveCommit(context, channel)
+                    If commit IsNot Nothing Then output?.WriteLine(If(commit.HudOnly, "HUD placement", "Seat position") & " saved from the in-game menu.")
                 Catch ex As IOException
                     output?.WriteLine("The seat position from the in-game menu couldn't be saved: " & ex.Message)
                 End Try

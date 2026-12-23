@@ -8,10 +8,13 @@ Public NotInheritable Class SeatMenuInput
     Public Const SidewaysBit As Integer = 6
     Public Const UpBit As Integer = 7, DownBit As Integer = 8, LeftBit As Integer = 9, RightBit As Integer = 10
     Public Const SaveBit As Integer = 11, CancelBit As Integer = 12, OpenBit As Integer = 13
-    ' Monitor sessions only: the cockpit field of view wider (RB) and narrower (LB).
+    ' RB and LB: the cockpit field of view wider and narrower on the monitor, the HUD page's size in VR.
     Public Const FovWiderBit As Integer = 14, FovNarrowerBit As Integer = 15
+    ' VR sessions only: the seat or HUD page (Y; #c22fe735), unless Y is the button that opens the menu.
+    Public Const PageBit As Integer = 16
+    Private Const XboxPageButton As Integer = 15
     ' XInput buttons by DrivingInput index (= wButtons bit): D-pad up, down, left, right, A, B, X; then RB and LB,
-    ' which change the field of view in a monitor session.
+    ' which change the field of view in a monitor session and the HUD's size in VR.
     Private Shared ReadOnly XboxMenuButtons As Integer() = {0, 1, 2, 3, 12, 13, 14}
     Private Shared ReadOnly XboxMenuBits As Integer() = {UpBit, DownBit, LeftBit, RightBit, SaveBit, CancelBit, SidewaysBit}
     Private Shared ReadOnly XboxFovButtons As Integer() = {9, 8}
@@ -44,7 +47,7 @@ Public NotInheritable Class SeatMenuInput
 
     ' One device's contribution. open: the bound menu button (Nothing for none); menuOpen: what the renderer shows.
     ' Closed, only the bound button counts; open, an Xbox pad's D-pad, A, B and X and a wheel's first hat do too.
-    ' desktop: a monitor session, where RB and LB also change the field of view.
+    ' desktop: a monitor session, which has no HUD page.
     Public Shared Function Read(device As DrivingInput.Device, sample As DrivingInput.Sample, open As RecenterDeviceBinding, menuOpen As Boolean, Optional desktop As Boolean = False) As Contribution
         Dim result = Contribution.None()
         If sample.Connected = 0UI Then Return result
@@ -58,11 +61,13 @@ Public NotInheritable Class SeatMenuInput
                 If sample.Buttons(XboxMenuButtons(i)) <> 0 Then result.Held = result.Held Or (1UI << XboxMenuBits(i))
                 result.Buttons(0) = result.Buttons(0) Or (1UI << XboxMenuButtons(i))
             Next
-            If desktop Then
-                For i = 0 To XboxFovButtons.Length - 1
-                    If sample.Buttons(XboxFovButtons(i)) <> 0 Then result.Held = result.Held Or (1UI << XboxFovBits(i))
-                    result.Buttons(0) = result.Buttons(0) Or (1UI << XboxFovButtons(i))
-                Next
+            For i = 0 To XboxFovButtons.Length - 1
+                If sample.Buttons(XboxFovButtons(i)) <> 0 Then result.Held = result.Held Or (1UI << XboxFovBits(i))
+                result.Buttons(0) = result.Buttons(0) Or (1UI << XboxFovButtons(i))
+            Next
+            If Not desktop AndAlso Not (Owns(open, device) AndAlso open.Input = "button:" & XboxPageButton) Then
+                If sample.Buttons(XboxPageButton) <> 0 Then result.Held = result.Held Or (1UI << PageBit)
+                result.Buttons(0) = result.Buttons(0) Or (1UI << XboxPageButton)
             End If
         Else
             Dim direction = RecenterDeviceBinding.PovDirection(sample.Pov(0))

@@ -66,8 +66,12 @@ Public Class MainForm
     Private ReadOnly modern As New AppearanceSwitch()
     Private ReadOnly logging As New CheckBox With {.Name = "DiagnosticLogging", .Text = "On", .AutoSize = True}
     Private ReadOnly renderScale As New ValueSlider("VrRenderScale", 50, 300, 100, "%", recommendedValue:=100)
-    ' The VR HUD panel (#3652b9aa): half-metre steps from 1 to 5 m, and follow view.
-    Private ReadOnly hudDistance As New ValueSlider("HudDistance", 2, 10, 4, " m", 2D, recommendedValue:=4)
+    ' The VR HUD panel (#3652b9aa): 1 to 5 m in 0.1 m steps, its size and place (#c22fe735), and follow view.
+    Private ReadOnly hudDistance As New ValueSlider("HudDistance", 10, 50, 20, " m", 10D, recommendedValue:=20)
+    Private ReadOnly hudSize As New ValueSlider("HudSize", LauncherSettings.MinimumHudSize \ 5, LauncherSettings.MaximumHudSize \ 5, 20,
+        valueLabels:=Enumerable.Range(LauncherSettings.MinimumHudSize \ 5, (LauncherSettings.MaximumHudSize - LauncherSettings.MinimumHudSize) \ 5 + 1).Select(Function(value) value * 5 & "%").ToArray(), recommendedValue:=20)
+    Private ReadOnly hudUp As New ValueSlider("HudUp", LauncherSettings.MinimumHudUp, LauncherSettings.MaximumHudUp, 0, " cm", recommendedValue:=0)
+    Private ReadOnly hudRight As New ValueSlider("HudRight", -LauncherSettings.MaximumHudRight, LauncherSettings.MaximumHudRight, 0, " cm", recommendedValue:=0)
     Private ReadOnly hudFollow As New CheckBox With {.Name = "HudFollowView", .Text = "Follow view", .AutoSize = True}
     ' FPS and GPU usage in the headset (#4896ffd3).
     Private ReadOnly perfDisplay As New CheckBox With {.Name = "PerfDisplay", .Text = "Show FPS and GPU usage in the headset", .AutoSize = True}
@@ -471,8 +475,11 @@ Public Class MainForm
         vrSettings.Controls.Add(Info("Changing game graphics during VR can leave a recovery conflict; the launcher preserves your changes and the original backup."))
         Dim hud = SectionTab(sections, "VR HUD")
         Field(hud, "Distance", hudDistance)
+        Field(hud, "Size", hudSize)
+        Field(hud, "Height", hudUp)
+        Field(hud, "Sideways", hudRight)
         hud.Controls.Add(hudFollow)
-        hud.Controls.Add(Info("The HUD and the menus show on a transparent panel in front of you, 2 m away by default. Nearer or farther keeps the panel the same size in your view, so only how far away it seems changes. Follow view keeps it in front of you as you turn your head; off, it stays where you last recentered. Applies on the next VR launch."))
+        hud.Controls.Add(Info("The HUD and the menus show on a transparent panel in front of you, 2 m away by default. Nearer or farther keeps the panel the same size in your view, so only how far away it seems changes. Size makes it larger or smaller; Height (+ up) and Sideways (+ right) move it from straight ahead. You can also place it while driving: open the seat menu, then press H, or Y on an Xbox controller. Follow view keeps it in front of you as you turn your head; off, it stays where you last recentered. Applies on the next VR launch."))
         hud.Controls.Add(perfDisplay)
         hud.Controls.Add(perfFollow)
         hud.Controls.Add(Info("A small display with frames per second and GPU usage, below straight ahead (or in front of you with follows view). Every VR session also measures its FPS for the Last VR session line under VR rendering, with or without the display."))
@@ -1085,7 +1092,7 @@ Public Class MainForm
         rumbleStrength.Value = settings.RumbleStrength \ 10 : rumbleEngine.Value = settings.RumbleEngine \ 5 : rumbleBraking.Value = settings.RumbleBraking \ 5
         recenterKeepLevel.Checked = settings.RecenterKeepLevel
         renderScale.Value = settings.VrRenderScale
-        hudDistance.Value = CInt(settings.HudDistance * 2D) : hudFollow.Checked = settings.HudFollowView
+        ShowHudPlacement() : hudFollow.Checked = settings.HudFollowView
         perfDisplay.Checked = settings.PerfDisplay : perfFollow.Checked = settings.PerfFollowView : perfFollow.Enabled = perfDisplay.Checked
         flatCarViews.Checked = settings.FlatCarViews : flatCinematic.Checked = settings.FlatCinematic : flatMenus.Checked = settings.FlatMenus
         applyingPreset = True
@@ -1121,7 +1128,7 @@ Public Class MainForm
 
     Public Function CurrentSettings() As LauncherSettings
         Dim resolution = TryCast(desktopResolution.SelectedItem, DesktopResolutionChoice)
-        Return New LauncherSettings With {.ModernInterface = modern.Checked, .RuntimeMode = VrRuntime.Modes(Math.Max(0, runtime.SelectedIndex)), .SteamRuntimeManifest = manifest.Text, .VdxrRuntimeManifest = vdxrManifest.Text, .OtherRuntimeManifest = otherManifest.Text, .DiagnosticLogging = logging.Checked, .ExperimentalVrEnabled = experimental.Checked, .VrRenderScale = renderScale.Value, .HudDistance = hudDistance.Value / 2D, .HudFollowView = hudFollow.Checked, .PerfDisplay = perfDisplay.Checked, .PerfFollowView = perfFollow.Checked, .FlatCarViews = flatCarViews.Checked, .FlatCinematic = flatCinematic.Checked, .FlatMenus = flatMenus.Checked,
+        Return New LauncherSettings With {.ModernInterface = modern.Checked, .RuntimeMode = VrRuntime.Modes(Math.Max(0, runtime.SelectedIndex)), .SteamRuntimeManifest = manifest.Text, .VdxrRuntimeManifest = vdxrManifest.Text, .OtherRuntimeManifest = otherManifest.Text, .DiagnosticLogging = logging.Checked, .ExperimentalVrEnabled = experimental.Checked, .VrRenderScale = renderScale.Value, .HudDistance = hudDistance.Value / 10D, .HudFollowView = hudFollow.Checked, .HudSize = hudSize.Value * 5, .HudUp = hudUp.Value, .HudRight = hudRight.Value, .PerfDisplay = perfDisplay.Checked, .PerfFollowView = perfFollow.Checked, .FlatCarViews = flatCarViews.Checked, .FlatCinematic = flatCinematic.Checked, .FlatMenus = flatMenus.Checked,
             .DesktopAnisotropy = LauncherSettings.AnisotropyLevels(Math.Max(0, desktopAnisotropy.SelectedIndex)), .VrAnisotropy = LauncherSettings.AnisotropyLevels(Math.Max(0, vrAnisotropy.SelectedIndex)), .DesktopBloom = Not desktopBloom.Checked, .DesktopGlare = Not desktopGlare.Checked, .VrBloom = Not vrBloom.Checked, .VrGlare = Not vrGlare.Checked, .DesktopColourFilter = Not desktopColourFilter.Checked, .VrColourFilter = Not vrColourFilter.Checked, .DesktopDepthBlur = Not desktopDepthBlur.Checked, .VrDepthBlur = Not vrDepthBlur.Checked, .VrAntiAliasing = LauncherSettings.VrAntiAliasingChoices(Math.Max(0, vrAntiAliasing.SelectedIndex)), .VrFieldOfView = vrFieldOfView.Value, .VrHelmetView = vrHelmetView.Checked,
             .DesktopWidth = If(resolution Is Nothing, 0, resolution.Size.Width), .DesktopHeight = If(resolution Is Nothing, 0, resolution.Size.Height),
             .DesktopDisplayMode = {"game", "windowed", "fullscreen", "borderless"}(Math.Max(0, desktopMode.SelectedIndex)), .DesktopVSync = {"game", "off", "on"}(Math.Max(0, desktopVSync.SelectedIndex)), .SkipStartupMovies = skipStartupMovies.Checked,
@@ -1235,17 +1242,27 @@ Public Class MainForm
         End Try
     End Sub
 
-    ' Shows a seat position the in-game menu saved (already on disk) in Controls → Seat; public for the tests.
+    Private Sub ShowHudPlacement()
+        hudDistance.Value = CInt(settings.HudDistance * 10D) : hudSize.Value = settings.HudSize \ 5 : hudUp.Value = settings.HudUp : hudRight.Value = settings.HudRight
+    End Sub
+
+    ' Shows a seat position or HUD placement the in-game menu saved (already on disk) in the launcher; public for the tests.
     Public Sub ShowSeatCommit(commit As SeatCommit)
         If commit Is Nothing Then Return
         Dim clean = Not HasUnsavedSettings()
-        If Not commit.FovOnly Then seatPicker.ApplyCommit(commit)
+        If commit.HasSeat Then seatPicker.ApplyCommit(commit)
         If commit.Fov.HasValue Then seatPicker.ApplyFieldOfView(commit.Fov.Value)
         SeatChannel.Apply(settings, commit)
+        If commit.Hud IsNot Nothing Then ShowHudPlacement()
         If clean Then RememberSavedSettings()
         Dim fovText = If(commit.Fov.HasValue, "Cockpit field of view (monitor): " & If(commit.Fov.Value = 0, "DiRT 3's own", Math.Abs(commit.Fov.Value) & "° " & If(commit.Fov.Value > 0, "wider", "narrower")) & ".", "")
+        Dim hudText = If(commit.Hud Is Nothing, "", "VR HUD: " & commit.Hud.Describe() & ".")
+        If commit.HudOnly Then
+            notice.Text = "Saved from the in-game menu. " & hudText
+            Return
+        End If
         notice.Text = If(commit.FovOnly, "Saved from the in-game menu. " & fovText,
-                         "Seat position " & If(commit.AllCars, "for every car", "for " & EventCatalog.Current.FindCar(commit.Car).Name) & " saved from the in-game menu: " & commit.Offset.Describe() & "." & If(fovText = "", "", " " & fovText))
+                         "Seat position " & If(commit.AllCars, "for every car", "for " & EventCatalog.Current.FindCar(commit.Car).Name) & " saved from the in-game menu: " & commit.Offset.Describe() & "." & If(fovText = "", "", " " & fovText) & If(hudText = "", "", " " & hudText))
     End Sub
 
     Private Async Sub ObserveInteractive()
@@ -1515,7 +1532,7 @@ Public Class MainForm
                 "Show FPS and GPU usage in the headset (Graphics → VR HUD, off by default) adds a small display below straight ahead, or in front of you when it follows the view. Each VR session also measures its frame rate; Graphics → VR rendering shows the last one (median and low FPS, GPU usage, and whether the GPU or CPU held it back)." & vbCrLf & vbCrLf &
                 "Flat screen in VR (Graphics, all off by default) shows chosen views on the flat screen in front of you instead of in stereo, as Toggle VR does: car views outside the cockpit (chase, bonnet, bumper), cinematic cameras (race intros and replay cameras), and 3D menu backgrounds. The cockpit view always stays 3D. A replay's chase view counts as a car view." & vbCrLf & vbCrLf &
                 "Recommend for this PC (Graphics → Quality) reads the last VR session's measured frame rate. If that session ran the same VR quality on the same headset, it lowers the VR render scale when the GPU held the frame rate back, raises it by 10% when the GPU had plenty to spare, keeps it when the CPU was the limit (lowering it wouldn't help), or picks VR Balanced or Potato / Low-End when Ultra or the lowest scale was still too heavy. It changes only the controls; Undo preset brings them back, and nothing is kept until Save settings or Launch. Without a measured session it asks you to drive one first." & vbCrLf & vbCrLf &
-                "Graphics → VR HUD moves that panel from 1 to 5 metres away; it keeps the same size in your view, so only how far away it seems changes. Follow view keeps it in front of you as you turn your head; off (the default), it stays where you last recentered." & vbCrLf & vbCrLf &
+                "Graphics → VR HUD moves that panel from 1 to 5 metres away; it keeps the same size in your view, so only how far away it seems changes. Size, Height and Sideways change how large it is and where it sits. To place it while driving, open the seat menu and press H, or Y on an Xbox controller. Follow view keeps it in front of you as you turn your head; off (the default), it stays where you last recentered." & vbCrLf & vbCrLf &
                 "DiRT 3's motion blur is switched off for VR sessions: in the headset every head movement counts as camera movement, so it smeared the nearest ground and objects. DiRT3VR writes the game's postprocess\effects.xml with the blur lengths at zero for the session and restores it after exit; desktop play keeps the game's motion blur." & vbCrLf & vbCrLf &
                 ExperimentalFiles.ProfileDescription & vbCrLf & vbCrLf &
                 "If an OpenXR add-on such as ReShade or the OBS mirror stops VR from starting, Launch VR names it and offers Disable and retry, which turns it off for DiRT 3 only. Turn it back on under Settings → VR runtime → OpenXR add-ons…." & vbCrLf & vbCrLf &

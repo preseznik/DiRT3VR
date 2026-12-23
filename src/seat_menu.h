@@ -1,4 +1,5 @@
 #pragma once
+#include "hud_placement.h"
 #include <windows.h>
 #include <algorithm>
 #include <cmath>
@@ -61,7 +62,8 @@ inline std::string CarCodeFromVehicleName(std::string_view name) {
 enum Held : unsigned {
     Left=1u<<0,Right=1u<<1,Up=1u<<2,Down=1u<<3,Back=1u<<4,Forward=1u<<5,Sideways=1u<<6,
     NavUp=1u<<7,NavDown=1u<<8,NavLeft=1u<<9,NavRight=1u<<10,Save=1u<<11,Cancel=1u<<12,Open=1u<<13,
-    FovWider=1u<<14,FovNarrower=1u<<15 // Monitor sessions only (RB / LB).
+    FovWider=1u<<14,FovNarrower=1u<<15, // RB / LB: the view angle on the monitor, the HUD's size in VR.
+    Page=1u<<16,Reset=1u<<17 // VR sessions only: seat or HUD page (H or Y), the HUD's defaults (Backspace).
 };
 // Renderer status at offset 84.
 enum Status : unsigned { Ready=0,CarUnknown=1,InputUnavailable=2 };
@@ -122,9 +124,10 @@ public:
         if(Read<uint32_t>(16)!=sequence) return false;
         output=next; return true;
     }
-    // Renderer state 80–127 and the FOV at 224 / 228 inside the seqlock at 92; a commit also stores the
-    // position in its car entry (or 192), except an FOV-only commit.
-    void Publish(bool open,unsigned status,int active,Position current,int fov,const int* commitIndex=nullptr) {
+    // Renderer state 80–127, the FOV at 224 / 228 and the HUD placement at 232–251 inside the seqlock at
+    // 92; a commit also stores the position in its car entry (or 192), except an FOV-only commit. The HUD
+    // placement has its own generation, as it isn't a car's.
+    void Publish(bool open,unsigned status,int active,Position current,int fov,const int* commitIndex=nullptr,const HudPlacement* hud=nullptr) {
         InterlockedIncrement(reinterpret_cast<volatile LONG*>(view_+92));
         MemoryBarrier();
         Write(80,uint32_t(open)); Write(84,uint32_t(status)); Write(88,active); Write(96,current); Write(224,int32_t(fov));
@@ -132,6 +135,10 @@ public:
             Write(108,current); Write(120,*commitIndex); Write(228,int32_t(fov));
             Write(124,Read<uint32_t>(124)+1);
             if(*commitIndex!=FovOnly) Write(*commitIndex==AllCars ? 192u : Table+unsigned(*commitIndex)*Stride+64,current);
+        }
+        if(hud) {
+            Write(232,int32_t(hud->Centimetres())); Write(236,int32_t(hud->size)); Write(240,int32_t(hud->right)); Write(244,int32_t(hud->up));
+            Write(248,Read<uint32_t>(248)+1);
         }
         MemoryBarrier();
         InterlockedIncrement(reinterpret_cast<volatile LONG*>(view_+92));
@@ -147,7 +154,8 @@ private:
 
 // DiRT2VR's menu: the open key (or the controller's open button) opens and closes
 // it, arrows / D-pad move the seat (Shift / sideways modifier: left and right move
-// sideways), Enter saves, Esc cancels. Bound direction keys also move the seat while
+// sideways), Enter saves, Esc cancels. In VR a second page places the HUD with the same
+// keys, as in GRID Autosport VR (#c22fe735). Bound direction keys also move the seat while
 // it's closed; such a change is committed 300 ms after the last movement.
 // Thread safe: the input filters call BlocksKey and Filter* from the game's input threads.
 class Menu {
@@ -160,6 +168,8 @@ public:
     }
     Menu(const Menu&)=delete;
     Menu& operator=(const Menu&)=delete;
+    // VR sessions: the launch's HUD placement, which the HUD page moves live.
+    void EnableHud(const HudPlacement& launch) { Lock lock(mutex_); hudEnabled_=!desktop_; hud_=savedHud_=openingHud_=launch; }
     // The identified car's table index, or -1 when it isn't known.
     void Select(int index) { Lock lock(mutex_); selected_=index>=0 && unsigned(index)<channel_.Cars() ? index : -1; }
     // Once the input filters are installed. The menu opens when its keys can be kept from the game (the
@@ -189,15 +199,19 @@ public:
         if(pressed&Open) {
             if(panel_) { Commit(); ClosePanel("saved"); }
             else if(inputReady_) {
-                Commit(); opening_=current_; openingFov_=fov_; panel_=true; ++openings_; movement_.Reset();
+                Commit(); opening_=current_; openingFov_=fov_; openingHud_=hud_; panel_=true; ++openings_; movement_.Reset();
+                hudPage_=false; hudHeld_=0; hudDirections_=0;
                 for(unsigned key:Navigation) armed_[key]=!Key(key); // Keys still held from before wait for a release.
+                for(const auto& entry:HudKeys) armed_[entry.key]=!Key(entry.key);
             }
         }
         if(panel_ && (pressed&Cancel)) CancelPanel("cancelled");
         else if(panel_ && (pressed&Save)) { Commit(); ClosePanel("saved"); }
+        if(panel_ && hudEnabled_ && (pressed&Page)) { hudPage_=!hudPage_; movement_.Reset(); }
         sideways_=(held&Sideways)!=0;
         unsigned directions=held&63;
-        if(panel_) {
+        if(panel_ && hudPage_) { directions=0; MoveHud(held,(pressed&Reset)!=0,seconds); }
+        else if(panel_) {
             if(held&NavUp) directions|=Up;
             if(held&NavDown) directions|=Down;
             if(held&NavLeft) directions|=sideways_ ? Left : Back;
@@ -245,7 +259,7 @@ public:
             if(key && key==binding.key && Modifiers()==binding.modifiers) block=blocked_[key]=true;
         }
         if(panel_ && (key==VK_SHIFT || key==VK_LSHIFT || key==VK_RSHIFT || key==VK_RETURN || key==VK_ESCAPE || (key>=VK_LEFT && key<=VK_DOWN) ||
-                      (desktop_ && (key==VK_PRIOR || key==VK_NEXT)))) block=true;
+                      (desktop_ && (key==VK_PRIOR || key==VK_NEXT)) || HudBit(key))) block=true;
         if(!Key(key)) blocked_[key]=false;
         return block;
     }
@@ -287,6 +301,11 @@ public:
     bool CanAdjust() const { Lock lock(mutex_); return CanAdjustLocked(); }
     bool InputReady() const { Lock lock(mutex_); return inputReady_; }
     bool Desktop() const { return desktop_; }
+    // The HUD page, whether it shows now, its key and the live placement.
+    bool HudEnabled() const { Lock lock(mutex_); return hudEnabled_; }
+    bool HudPage() const { Lock lock(mutex_); return panel_ && hudPage_; }
+    unsigned HudKey() const { return channel_.Binding(0).key=='H' ? 'P' : 'H'; }
+    HudPlacement Hud() const { Lock lock(mutex_); return hud_; }
     // The cockpit FOV offset now, and the change to add to the camera's own FOV (which holds LaunchFov).
     int Fov() const { Lock lock(mutex_); return fov_; }
     int FovChange() const { Lock lock(mutex_); return fov_-std::clamp(channel_.LaunchFov(),MinFov,MaxFov); }
@@ -299,6 +318,31 @@ private:
     using Lock=std::lock_guard<std::recursive_mutex>;
     struct DeviceHeld { GUID device{}; uint32_t buttons[4]{},hats{}; };
     static constexpr unsigned Navigation[]={VK_SHIFT,VK_UP,VK_DOWN,VK_LEFT,VK_RIGHT,VK_RETURN,VK_ESCAPE};
+    // The HUD page's own keys (GRID Autosport VR's); P only when H opens the menu.
+    struct HudKeyBit { unsigned key,bit; };
+    static constexpr HudKeyBit HudKeys[]={{'H',Page},{'P',Page},{VK_BACK,Reset},{VK_OEM_PLUS,FovWider},{VK_ADD,FovWider},
+        {VK_OEM_MINUS,FovNarrower},{VK_SUBTRACT,FovNarrower}};
+    // What a key does for the HUD page while the menu is open; 0 for the rest and for the menu's own key.
+    unsigned HudBit(unsigned key) const {
+        if(!hudEnabled_ || key==channel_.Binding(0).key) return 0;
+        for(const auto& entry:HudKeys) if(key==entry.key) return entry.bit==Page && key!=HudKey() ? 0 : entry.bit;
+        return 0;
+    }
+    // One step on a press, then 12 a second after 0.35 s held, as the view angle. Opposites cancel.
+    void MoveHud(unsigned held,bool reset,double seconds) {
+        if(reset) hud_.Reset();
+        const auto way=[held](unsigned more,unsigned less) { return ((held&more) ? 1 : 0)-((held&less) ? 1 : 0); };
+        const int side=way(NavRight,NavLeft),up=way(NavUp,NavDown),larger=way(FovWider,FovNarrower);
+        const unsigned directions=held&(NavUp|NavDown|NavLeft|NavRight|FovWider|FovNarrower|Sideways);
+        int steps=0;
+        if(directions!=hudDirections_) { hudHeld_=0; steps=1; }
+        else {
+            const double before=hudHeld_; hudHeld_+=std::clamp(seconds,0.0,.1);
+            steps=int(std::max(0.0,hudHeld_-.35)*12)-int(std::max(0.0,before-.35)*12);
+        }
+        hudDirections_=directions;
+        for(int i=0;i<steps;++i) hud_.Step(sideways_ ? 0 : side,larger,sideways_ ? side : 0,up);
+    }
     DeviceHeld& Held(const GUID& device) {
         for(auto& entry:deviceHeld_) if(entry.device==device) return entry;
         deviceHeld_.push_back({device});
@@ -327,20 +371,25 @@ private:
             if(!Key(key)) armed_[key]=true;
             else if(armed_[key]) { held|=Sideways<<k; blocked_[key]=true; }
         }
+        if(panel_) for(const auto& entry:HudKeys) {
+            const auto bit=HudBit(entry.key);
+            if(!Key(entry.key)) armed_[entry.key]=true;
+            else if(bit && armed_[entry.key]) { held|=bit; blocked_[entry.key]=true; }
+        }
         return held;
     }
-    void Publish(bool commit=false) {
+    void Publish(bool commit=false,bool hud=false) {
         const unsigned status=!inputReady_ ? InputUnavailable : !CanAdjustLocked() ? CarUnknown : Ready;
         const int index=!CanAdjustLocked() ? FovOnly : Universal() ? AllCars : active_;
-        channel_.Publish(panel_,status,active_,current_,fov_,commit ? &index : nullptr);
+        channel_.Publish(panel_,status,active_,current_,fov_,commit ? &index : nullptr,hud ? &hud_ : nullptr);
     }
     void Commit() {
-        const bool position=CanAdjustLocked() && current_!=saved_,fov=desktop_ && fov_!=savedFov_;
-        if(position || fov) { saved_=current_; savedFov_=fov_; Publish(true); }
+        const bool position=CanAdjustLocked() && current_!=saved_,fov=desktop_ && fov_!=savedFov_,hud=hudEnabled_ && hud_!=savedHud_;
+        if(position || fov || hud) { saved_=current_; savedFov_=fov_; savedHud_=hud_; Publish(position || fov,hud); }
         dirty_=false;
     }
     void ClosePanel(const char* why) { if(panel_) closed_=why; panel_=false; }
-    void CancelPanel(const char* why) { if(panel_) { current_=opening_; fov_=openingFov_; } ClosePanel(why); movement_.Reset(); fovDirection_=0; }
+    void CancelPanel(const char* why) { if(panel_) { current_=opening_; fov_=openingFov_; hud_=openingHud_; } ClosePanel(why); movement_.Reset(); fovDirection_=0; }
     const char* closed_{};
 
     Channel channel_;
@@ -353,6 +402,10 @@ private:
     bool panel_{},dirty_{},sideways_{},eligible_{},desktop_{};
     int fov_{},savedFov_{},openingFov_{},fovDirection_{};
     double fovHeld_{};
+    HudPlacement hud_{},savedHud_{},openingHud_{};
+    bool hudEnabled_{},hudPage_{};
+    unsigned hudDirections_{};
+    double hudHeld_{};
     bool armed_[256]{},blocked_[256]{};
     unsigned previousHeld_=~0u,openings_{};
     uint64_t lastUpdate_{},lastChange_{};

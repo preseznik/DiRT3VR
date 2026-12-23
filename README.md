@@ -74,7 +74,8 @@ builds; **Return to stable…** goes back.
    - **F10** recentres the view.
    - **Tab** opens the seat menu: the arrow keys move your seat, **Enter**
      saves, **Esc** cancels. The race pauses while the menu is open, except
-     online.
+     online. In VR, **H** switches the menu to the HUD, which you place the
+     same way; **−** and **+** change its size.
    - **F6** switches the headset to a flat screen and back, for a view that
      looks wrong.
 5. **Stop VR** keeps DiRT 3 running on the monitor; **End session** closes it.

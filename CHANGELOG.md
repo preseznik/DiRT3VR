@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Place the VR HUD while you drive** (#c22fe735, as in GRID Autosport VR). In VR the seat menu has a second page: press **H** (or Y on an Xbox controller) and move the HUD with the same arrows or D-pad: up, down, closer, further, and sideways with Shift or X. **−** / **+** (or LB / RB) change its size and Backspace puts it back. It moves as you press, and saving keeps it for every car. **Graphics → VR HUD** has the same settings: new **Size** (50–200%), **Height** and **Sideways** sliders, and Distance in 0.1 m steps.
 - **The seat menu pauses the race** (#df7d3fcd, iztok's request, as in DiRT2VR and GRID Autosport VR). While the in-game seat menu is open, in VR or on the monitor, a single-player race stands still without DiRT 3's pause menu, and the panel says "Race paused"; saving or cancelling carries on. Online races keep running. The renderer sends DiRT 3's own pause message from the race's own update; if DiRT 3 pauses by itself meanwhile, its pause menu takes over. On the monitor DiRT 3's camera stands still with the race, so the renderer updates it once for each change: the view follows the seat while paused.
 - Fix: the seat menu could close by itself now and then, dropping a change you hadn't saved. It closes when the launcher hasn't been heard from for a second, and a signal arriving at just the wrong moment counted as a very old one. The renderer log now says why the menu closed.
 - Fix: the monitor seat menu's view angle showed "Â°" instead of "°".

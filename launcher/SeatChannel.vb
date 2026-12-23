@@ -2,7 +2,20 @@ Imports System.IO.MemoryMappedFiles
 Imports System.Text
 Imports System.Threading
 
-' A seat position saved from the in-game seat menu: one car's, or the one for every car.
+' The VR HUD's place saved from the seat menu's HUD page (#c22fe735), in the launcher settings' units.
+Public NotInheritable Class HudCommit
+    Public Property Distance As Decimal
+    Public Property Size As Integer
+    Public Property Right As Integer
+    Public Property Up As Integer
+
+    Public Function Describe() As String
+        Dim moved = {If(Up = 0, "", Math.Abs(Up) & " cm " & If(Up > 0, "up", "down")), If(Right = 0, "", Math.Abs(Right) & " cm " & If(Right > 0, "right", "left"))}.Where(Function(part) part <> "").ToArray()
+        Return Distance.ToString("0.0") & " m away, " & Size & "%, " & If(moved.Length = 0, "straight ahead", String.Join(" and ", moved))
+    End Function
+End Class
+
+' A seat position saved from the in-game seat menu: one car's, or the one for every car; and the VR HUD's place.
 Public NotInheritable Class SeatCommit
     Public Property AllCars As Boolean
     Public Property Car As String = ""
@@ -11,6 +24,15 @@ Public NotInheritable Class SeatCommit
     ' whether the commit is that alone (no car identified, commit index −3).
     Public Property Fov As Integer?
     Public Property FovOnly As Boolean
+    ' VR sessions: the HUD placement when the HUD page changed it, and whether the commit is that alone.
+    Public Property Hud As HudCommit
+    Public Property HudOnly As Boolean
+
+    Public ReadOnly Property HasSeat As Boolean
+        Get
+            Return Not FovOnly AndAlso Not HudOnly
+        End Get
+    End Property
 End Class
 
 ' The launcher's end of the in-game seat menu's shared memory (#bd820b32, launcher part #c137c681;
@@ -33,13 +55,15 @@ Public NotInheritable Class SeatChannel
     ' Monitor sessions (docs/seat-channel.md): 216 the desktop flag, 220 the launch FOV offset the camera files hold,
     ' 224 the renderer's current and 228 its committed FOV offset.
     Public Const DesktopOffset As Integer = 216, LaunchFovOffset As Integer = 220, CurrentFovOffset As Integer = 224, CommittedFovOffset As Integer = 228
+    ' VR sessions: the HUD placement the renderer committed (distance cm, size percent, right cm, up cm) and its own generation.
+    Public Const CommittedHudOffset As Integer = 232, HudGenerationOffset As Integer = 248
 
     Public ReadOnly Name As String
     Private ReadOnly mapping As MemoryMappedFile
     Private ReadOnly view As MemoryMappedViewAccessor
     Private ReadOnly cars As EventCatalog.EventCar()
     Private ReadOnly sameForAll As Boolean
-    Private generation As UInteger
+    Private generation As UInteger, hudGeneration As UInteger
     Private sequence As UInteger
     Private lastHint As String
 
@@ -148,16 +172,37 @@ Public NotInheritable Class SeatChannel
         End Get
     End Property
 
-    ' A new commit from the renderer, or Nothing (none, mid-write, or not a valid position).
+    ' The HUD placement at 232, or Nothing for one the launcher settings wouldn't take.
+    Private Function ReadHud() As HudCommit
+        Dim distance = view.ReadInt32(CommittedHudOffset), size = view.ReadInt32(CommittedHudOffset + 4), right = view.ReadInt32(CommittedHudOffset + 8), up = view.ReadInt32(CommittedHudOffset + 12)
+        If distance < 100 OrElse distance > 500 OrElse distance Mod 10 <> 0 OrElse size < LauncherSettings.MinimumHudSize OrElse size > LauncherSettings.MaximumHudSize OrElse size Mod 5 <> 0 OrElse
+           right < -LauncherSettings.MaximumHudRight OrElse right > LauncherSettings.MaximumHudRight OrElse up < LauncherSettings.MinimumHudUp OrElse up > LauncherSettings.MaximumHudUp Then Return Nothing
+        Return New HudCommit With {.Distance = distance / 100D, .Size = size, .Right = right, .Up = up}
+    End Function
+
+    ' A new commit from the renderer, or Nothing (none, mid-write, or not a valid one).
     Public Function ReadCommit() As SeatCommit
         Dim before = view.ReadUInt32(92)
         If (before And 1UI) <> 0UI Then Return Nothing
-        Dim nextGeneration = view.ReadUInt32(124), index = view.ReadInt32(120)
+        Dim nextGeneration = view.ReadUInt32(124), index = view.ReadInt32(120), nextHud = view.ReadUInt32(HudGenerationOffset)
+        Dim hud = If(Desktop OrElse nextHud = hudGeneration, Nothing, ReadHud())
         Dim x = view.ReadSingle(108), y = view.ReadSingle(112), z = view.ReadSingle(116)
         Dim fov = view.ReadInt32(CommittedFovOffset)
         Thread.MemoryBarrier()
-        If before <> view.ReadUInt32(92) OrElse nextGeneration = generation Then Return Nothing
-        generation = nextGeneration
+        If before <> view.ReadUInt32(92) Then Return Nothing
+        hudGeneration = nextHud
+        Dim seat As SeatCommit = Nothing
+        If nextGeneration <> generation Then
+            generation = nextGeneration
+            seat = SeatPart(index, x, y, z, fov)
+        End If
+        If seat Is Nothing Then Return If(hud Is Nothing, Nothing, New SeatCommit With {.HudOnly = True, .Hud = hud})
+        seat.Hud = hud
+        Return seat
+    End Function
+
+    ' The seat position (and on the monitor the field of view) of a commit, or Nothing when it isn't valid.
+    Private Function SeatPart(index As Integer, x As Single, y As Single, z As Single, fov As Integer) As SeatCommit
         ' On the monitor every commit carries the field of view; with no car identified it is all there is.
         Dim committedFov As Integer? = Nothing
         If Desktop Then
@@ -179,7 +224,10 @@ Public NotInheritable Class SeatChannel
     ' the one for every car. The cockpit-only start is a separate setting and never part of an offset.
     Public Shared Sub Apply(settings As LauncherSettings, commit As SeatCommit)
         If commit.Fov.HasValue Then settings.DesktopFov = commit.Fov.Value
-        If commit.FovOnly Then
+        If commit.Hud IsNot Nothing Then
+            settings.HudDistance = commit.Hud.Distance : settings.HudSize = commit.Hud.Size : settings.HudRight = commit.Hud.Right : settings.HudUp = commit.Hud.Up
+        End If
+        If Not commit.HasSeat Then
             settings.Validate()
             Return
         End If

@@ -261,11 +261,17 @@ Public Class LauncherSettings
     ' The cockpit field of view on the monitor (#b330cc4f): degrees added to each car's own, 0 = DiRT 3's.
     ' Launch writes it into the cars' camera files for the session; VR uses the headset's own field of view.
     Public Property DesktopFov As Integer
-    ' The VR HUD panel (#3652b9aa; Lens's renderer side): metres away, 1 to 5 in 0.5 m steps (it keeps its size
+    ' The VR HUD panel (#3652b9aa; Lens's renderer side): metres away, 1 to 5 in 0.1 m steps (it keeps its size
     ' in view), and whether it follows the view instead of staying where the view was last recentered.
     Public Const DefaultHudDistance As Decimal = 2D
     Public Property HudDistance As Decimal = DefaultHudDistance
     Public Property HudFollowView As Boolean
+    ' The panel's size in percent and its place beside / above straight ahead in centimetres (#c22fe735, as in GRID
+    ' Autosport VR); the in-game seat menu's HUD page sets them live, with the distance in 0.1 m steps.
+    Public Const MinimumHudSize As Integer = 50, MaximumHudSize As Integer = 200, MaximumHudRight As Integer = 100, MinimumHudUp As Integer = -100, MaximumHudUp As Integer = 60
+    Public Property HudSize As Integer = 100
+    Public Property HudRight As Integer
+    Public Property HudUp As Integer
     ' FPS and GPU usage in the headset (#4896ffd3; Lens's renderer side), and whether that display follows the view.
     Public Property PerfDisplay As Boolean
     Public Property PerfFollowView As Boolean
@@ -415,7 +421,9 @@ Public Class LauncherSettings
         If DirectConditions < 0 Then Throw New IOException("Choose the conditions for direct practice.")
         If Not DirectPractice.GearboxChoices.Contains(DirectGearbox) Then Throw New IOException("Choose the gearbox for direct practice.")
         SeatAllCars = If(SeatAllCars, New SeatOffset) : SeatAllCars.ClearSessionFlags() : SeatAllCars.Validate()
-        If HudDistance < 1D OrElse HudDistance > 5D OrElse HudDistance * 2D <> Decimal.Truncate(HudDistance * 2D) Then Throw New IOException("Choose a VR HUD distance from 1 to 5 m, in 0.5 m steps.")
+        If HudDistance < 1D OrElse HudDistance > 5D OrElse HudDistance * 10D <> Decimal.Truncate(HudDistance * 10D) Then Throw New IOException("Choose a VR HUD distance from 1 to 5 m, in 0.1 m steps.")
+        If HudSize < MinimumHudSize OrElse HudSize > MaximumHudSize OrElse HudSize Mod 5 <> 0 Then Throw New IOException("Choose a VR HUD size from 50% to 200%, in 5% steps.")
+        If Math.Abs(HudRight) > MaximumHudRight OrElse HudUp < MinimumHudUp OrElse HudUp > MaximumHudUp Then Throw New IOException("Choose a VR HUD place within 100 cm sideways, 100 cm down and 60 cm up.")
         If VrFieldOfView < MinimumFieldOfView(VrHelmetView) OrElse VrFieldOfView > 100 Then
             Throw New IOException(If(VrHelmetView, "Choose a VR field of view from " & MinimumHelmetFieldOfView & "% to 100% for Helmet view.",
                                      "Choose a VR field of view from " & MinimumVrFieldOfView & "% to 100%, or tick Helmet view to go down to " & MinimumHelmetFieldOfView & "%."))

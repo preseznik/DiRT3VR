@@ -337,8 +337,15 @@ const HudPlacement& ConfiguredHudPlacement() {
         if(length && length<sizeof(text)) value.distance=HudPlacement::ParseDistance(std::string_view(text,length));
         length=GetEnvironmentVariableA("DIRT3VR_HUD_FOLLOW",text,sizeof(text));
         value.follow=length && length<sizeof(text) && HudPlacement::ParseFollow(std::string_view(text,length));
-        char message[96]{};
-        snprintf(message,sizeof(message),"XR HUD distance=%.2f m follow=%u",value.distance,unsigned(value.follow));
+        const auto whole=[&](const char* name,int low,int high,int normal) {
+            length=GetEnvironmentVariableA(name,text,sizeof(text));
+            return length && length<sizeof(text) ? HudPlacement::ParseWhole(std::string_view(text,length),low,high,normal) : normal;
+        };
+        value.size=whole("DIRT3VR_HUD_SIZE",HudPlacement::MinSize,HudPlacement::MaxSize,100);
+        value.right=whole("DIRT3VR_HUD_RIGHT",-HudPlacement::MaxRight,HudPlacement::MaxRight,0);
+        value.up=whole("DIRT3VR_HUD_UP",HudPlacement::MinUp,HudPlacement::MaxUp,0);
+        char message[128]{};
+        snprintf(message,sizeof(message),"XR HUD distance=%.2f m follow=%u size=%d%% right=%d cm up=%d cm",value.distance,unsigned(value.follow),value.size,value.right,value.up);
         RuntimeLog(message);
         return value;
     }();
@@ -349,6 +356,7 @@ void OpenSeatChannel(PrototypeState& state,ID3D11Device* device) {
     auto* menu=OpenSeatMenu(state.log);
     if(!menu || menu->Desktop()) return;
     if(!state.seatPresenter.Initialize(device)) { RuntimeLog("Seat menu panel unavailable: presenter"); return; }
+    menu->EnableHud(ConfiguredHudPlacement());
     state.seat=menu;
 }
 // 1 m ahead of the head, upright and facing it, where the menu opened (DiRT2VR's panel placement).
@@ -593,9 +601,10 @@ void VrBeforePresent(IDXGISwapChain* chain) noexcept {
                 auto overlay=frame.AcquireOverlay();
                 const bool copied=overlay && state->hudPresenter.Draw(introScreen ? back.Get() : image,
                     overlay.Target(),overlay.Width(),overlay.Height(),introScreen ? TexturePresenter::Mode::Opaque : TexturePresenter::Mode::StraightAlpha) && overlay.Complete();
-                const auto& placement=ConfiguredHudPlacement();
+                const auto placement=state->seat ? state->seat->Hud() : ConfiguredHudPlacement(); // Live with the seat menu.
                 if(copied) successful=introScreen ? frame.SubmitVideo(16.f/9.f) :
-                    frame.SubmitOverlay(state->hud.Aspect(),placement.distance,placement.Width(state->hud.PanelWidth()),placement.follow);
+                    frame.SubmitOverlay(state->hud.Aspect(),placement.distance,placement.Width(state->hud.PanelWidth()),placement.follow,
+                        float(placement.size)/100,float(placement.right)/100,float(placement.up)/100);
                 else frame.Abort();
             } else successful=frame.Submit();
             state->pendingFrame.reset();
