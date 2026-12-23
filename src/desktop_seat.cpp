@@ -1,6 +1,7 @@
 #include "desktop_seat.h"
 #include "head_camera.h"
 #include "seat_panel.h"
+#include "seat_pause.h"
 #include "seat_session.h"
 #include "texture_presenter.h"
 #include <d3d11.h>
@@ -38,6 +39,10 @@ bool GameInFront() {
     GetWindowThreadProcessId(GetForegroundWindow(),&process);
     return process==GetCurrentProcessId();
 }
+void LogClosed(State& s,void (*log)(const char*,...)) {
+    const auto* why=s.menu->TakeClosed();
+    if(why && log) log("Seat menu closed: %s",why);
+}
 // The menu's seat and FOV on the selected head camera; a new camera's own values are read first.
 void Apply(State& s,const HeadCamera& head) {
     if(head.owner!=s.owner) {
@@ -62,7 +67,7 @@ void DrawPanel(State& s,IDXGISwapChain* chain,void (*log)(const char*,...)) {
     D3D11_TEXTURE2D_DESC desc{}; back->GetDesc(&desc);
     const unsigned height=desc.Height*3/5,width=height*3/4;
     ComPtr<ID3D11RenderTargetView> target;
-    auto* panel=s.image.Render(device.Get(),*s.menu);
+    auto* panel=s.image.Render(device.Get(),*s.menu,seatpause::Active());
     if(!panel || FAILED(device->CreateRenderTargetView(back.Get(),nullptr,&target)) ||
        !s.presenter.DrawRegion(panel,target.Get(),desc.Height/20,(desc.Height-height)/2,width,height,TexturePresenter::Mode::Composite)) {
         s.drawFailed=true;
@@ -95,10 +100,11 @@ void BeforePresent(IDXGISwapChain* chain,void (*log)(const char*,...)) noexcept 
         }
         HeadCamera head;
         if(!HeadCamera::Find(reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr)),ReadSelf,head)) {
-            if(s.active) { s.menu->Inactive(); s.active=false; } // Not the cockpit view: the menu closes.
+            if(s.active) { s.menu->Inactive(); s.active=false; LogClosed(s,log); } // Not the cockpit view: the menu closes.
             return;
         }
         s.menu->Update(now,GetTickCount(),GameInFront());
+        LogClosed(s,log);
         s.active=true;
         Apply(s,head);
         if(s.menu->PanelOpen() && !s.drawFailed) DrawPanel(s,chain,log);

@@ -750,7 +750,7 @@ Public Class MainForm
         Dim menuDeviceRow As New FlowLayoutPanel With {.Name = "SeatMenuButtonRow", .AutoSize = True, .WrapContents = True, .Margin = New Padding(0)}
         menuDeviceRow.Controls.AddRange({seatMenuDeviceButton, clearSeatMenuDevice})
         Field(seat, "Seat menu button", menuDeviceRow)
-        seat.Controls.Add(Info("During Launch VR this key, or the optional controller or wheel button, opens a seat menu in the headset; press it again to save and close. In the menu, the arrows, D-pad or hat move the seat, hold Shift or X to move sideways, Enter or A saves and Esc or B cancels. What you save is kept here. DiRT 3 also receives the key or button that opens the menu, so pick one the game doesn't use."))
+        seat.Controls.Add(Info("During Launch VR this key, or the optional controller or wheel button, opens a seat menu in the headset; press it again to save and close. In the menu, the arrows, D-pad or hat move the seat, hold Shift or X to move sideways, Enter or A saves and Esc or B cancels. The race pauses while the menu is open, except online. What you save is kept here. DiRT 3 also receives the key or button that opens the menu, so pick one the game doesn't use."))
         seat.Controls.Add(seatMenuDesktop)
         seat.Controls.Add(Info("Off by default. With it on, Launch also installs DiRT3VR's renderer for the session (removed after exit) so the same menu opens over the game on the monitor; there PgUp / RB and PgDn / LB also make the cockpit field of view wider or narrower, saved as Cockpit field of view (monitor)."))
         AddHandler seatMenuKeyButton.Click, Sub()

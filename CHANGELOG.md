@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **The seat menu pauses the race** (#df7d3fcd, iztok's request, as in DiRT2VR and GRID Autosport VR). While the in-game seat menu is open, in VR or on the monitor, a single-player race stands still without DiRT 3's pause menu, and the panel says "Race paused"; saving or cancelling carries on. Online races keep running. The renderer sends DiRT 3's own pause message from the race's own update; if DiRT 3 pauses by itself meanwhile, its pause menu takes over. On the monitor DiRT 3's camera stands still with the race, so the renderer updates it once for each change: the view follows the seat while paused.
+- Fix: the seat menu could close by itself now and then, dropping a change you hadn't saved. It closes when the launcher hasn't been heard from for a second, and a signal arriving at just the wrong moment counted as a very old one. The renderer log now says why the menu closed.
+- Fix: the monitor seat menu's view angle showed "Â°" instead of "°".
+
 ## 0.1.34 — D-BOX motion rigs keep working (Experimental)
 
 - Fix: a D-BOX motion rig stopped moving when DiRT 3 was started with **Launch VR** (a D-BOX owner's report). DiRT 3's default motion setting, `ip="dbox"`, isn't a network address: with it DiRT 3 loads D-BOX's own plug-in and drives the rig through it. 0.1.33 replaced it for VR sessions, to get the telemetry for engine and braking rumble. With D-BOX's software installed, the launcher now leaves that setting as it is; engine and braking rumble are then off, and the session log says why. **Controller rumble** strength still works. Without D-BOX's software nothing changes. Not yet tried with a D-BOX rig.

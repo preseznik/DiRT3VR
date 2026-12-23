@@ -1,5 +1,6 @@
 #include "seat_session.h"
 #include "seat_input.h"
+#include "seat_pause.h"
 #include <mutex>
 #include <optional>
 
@@ -42,6 +43,8 @@ seat::Menu* OpenSeatMenu(void (*log)(const char*,...)) noexcept {
             if(log) log("Seat menu channel open cars=%u every_car=%u monitor=%u input_filtering=%u (pad=%u wheel=%u)",
                 open.View().Cars(),unsigned(open.View().Universal()),unsigned(open.Desktop()),unsigned(filters.keyboard),
                 unsigned(filters.xinput),unsigned(filters.directInput));
+            // The menu lives for the process, so the game's thread can always ask it.
+            if(log && filters.keyboard) seatpause::Install([&open] { return open.PanelOpen(); },open.Desktop(),log);
         });
     } catch(...) { return nullptr; }
     return menu && menu->has_value() ? &**menu : nullptr;

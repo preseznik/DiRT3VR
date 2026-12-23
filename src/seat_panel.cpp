@@ -27,7 +27,7 @@ std::wstring KeyName(seat::Channel::Key binding) {
 }
 SeatPanelImage::SeatPanelImage()=default;
 SeatPanelImage::~SeatPanelImage()=default;
-ID3D11Texture2D* SeatPanelImage::Render(ID3D11Device* device,const seat::Menu& menu) noexcept {
+ID3D11Texture2D* SeatPanelImage::Render(ID3D11Device* device,const seat::Menu& menu,bool racePaused) noexcept {
     try {
         if(!device) return nullptr;
         if(!gdi_) {
@@ -48,13 +48,13 @@ ID3D11Texture2D* SeatPanelImage::Render(ID3D11Device* device,const seat::Menu& m
         const auto p=menu.Current();
         wchar_t values[192]{};
         // On the monitor the panel also shows the view angle, degrees from the car's own (DiRT2VR's desktop panel).
-        if(menu.Desktop()) swprintf_s(values,L"Height     %+.1f cm\nDepth      %+.1f cm\nSideways  %+.1f cm\nView angle %+d°",p.y*100,-p.z*100,p.x*100,menu.Fov());
+        if(menu.Desktop()) swprintf_s(values,L"Height     %+.1f cm\nDepth      %+.1f cm\nSideways  %+.1f cm\nView angle %+d\u00b0",p.y*100,-p.z*100,p.x*100,menu.Fov());
         else swprintf_s(values,L"Height     %+.1f cm\nDepth      %+.1f cm\nSideways  %+.1f cm",p.y*100,-p.z*100,p.x*100);
         const std::wstring close=KeyName(channel.Binding(0))+L": save & close",
             hint=channel.HintText()+(menu.Desktop() ? L"\nPgUp/PgDn or LB/RB: view angle" : L"");
         const bool sideways=menu.SidewaysHeld();
         const wchar_t* status=!menu.InputReady() ? L"Input filtering unavailable" : !menu.CanAdjust() ? L"Adjustment unavailable for this car" : L"Arrows / D-pad: move";
-        const auto signature=name+L'\n'+values+L'\n'+close+L'\n'+hint+L'\n'+status+(sideways ? L"\nside" : L"\ndepth");
+        const auto signature=name+L'\n'+values+L'\n'+close+L'\n'+hint+L'\n'+status+(sideways ? L"\nside" : L"\ndepth")+(racePaused ? L"\npaused" : L"");
         if(signature==last_) return texture_.Get();
 
         auto& bitmap=*gdi_->bitmap;
@@ -69,6 +69,7 @@ ID3D11Texture2D* SeatPanelImage::Render(ID3D11Device* device,const seat::Menu& m
             g.DrawString(text,-1,&font,Gdiplus::RectF(x,y,width,height),nullptr,&brush);
         };
         label(L"SEAT POSITION",40,30,690,65,title,white);
+        if(racePaused) label(L"Race paused",517,40,220,48,bold,green);
         label(name.c_str(),40,98,690,80,normal,white);
         label(close.c_str(),40,174,690,45,normal,green);
         // Seat pictogram, vector drawn rather than a font glyph.

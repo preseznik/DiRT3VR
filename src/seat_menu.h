@@ -8,6 +8,7 @@
 #include <mutex>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace dirt3vr::seat {
@@ -173,24 +174,27 @@ public:
         eligible_=inputReady_;
         const double seconds=lastUpdate_ ? double(now-lastUpdate_)/1000 : 0; lastUpdate_=now;
         if(selected_!=active_) {
-            CancelPanel(); if(dirty_) Commit();
+            CancelPanel("another car"); if(dirty_) Commit();
             active_=selected_; current_=saved_=Saved();
             previousHeld_=~0u;
         }
         channel_.ReadInput(input_);
         if((input_.source==1 && !xinputReady_) || (input_.source==2 && !directInputReady_)) input_={};
-        if(uint32_t(tick-channel_.Heartbeat())>1000) { CancelPanel(); input_={}; } // The launcher is gone or stuck.
-        if(!foreground) { CancelPanel(); previousHeld_=~0u; Publish(); return; }
+        // The launcher is gone or stuck. Its heartbeat can also be newer than tick, which was read before it:
+        // the difference then wraps around to almost 2^32, which isn't an old heartbeat.
+        const auto age=int32_t(tick-channel_.Heartbeat());
+        if(age>1000 || age<-1000) { CancelPanel("no word from the launcher"); input_={}; }
+        if(!foreground) { CancelPanel("DiRT 3 isn't in front"); previousHeld_=~0u; Publish(); return; }
         const unsigned held=input_.held|HeldKeys(),pressed=held&~previousHeld_; previousHeld_=held;
         if(pressed&Open) {
-            if(panel_) { Commit(); panel_=false; }
+            if(panel_) { Commit(); ClosePanel("saved"); }
             else if(inputReady_) {
                 Commit(); opening_=current_; openingFov_=fov_; panel_=true; ++openings_; movement_.Reset();
                 for(unsigned key:Navigation) armed_[key]=!Key(key); // Keys still held from before wait for a release.
             }
         }
-        if(panel_ && (pressed&Cancel)) CancelPanel();
-        else if(panel_ && (pressed&Save)) { Commit(); panel_=false; }
+        if(panel_ && (pressed&Cancel)) CancelPanel("cancelled");
+        else if(panel_ && (pressed&Save)) { Commit(); ClosePanel("saved"); }
         sideways_=(held&Sideways)!=0;
         unsigned directions=held&63;
         if(panel_) {
@@ -215,10 +219,12 @@ public:
         if(dirty_ && !directions && now-lastChange_>=300) Commit();
         Publish();
     }
+    // Why the menu closed since the last call, for the log; nullptr when it didn't.
+    const char* TakeClosed() { Lock lock(mutex_); return std::exchange(closed_,nullptr); }
     // Not a cockpit frame, or the session pauses VR: close without saving, keep a pending move.
     void Inactive() {
         Lock lock(mutex_);
-        eligible_=false; CancelPanel(); if(dirty_) Commit();
+        eligible_=false; CancelPanel("no cockpit view"); if(dirty_) Commit();
         previousHeld_=~0u; lastUpdate_=0; Publish();
         for(unsigned key=0;key<256;++key) armed_[key]=!Key(key);
     }
@@ -333,7 +339,9 @@ private:
         if(position || fov) { saved_=current_; savedFov_=fov_; Publish(true); }
         dirty_=false;
     }
-    void CancelPanel() { if(panel_) { current_=opening_; fov_=openingFov_; } panel_=false; movement_.Reset(); fovDirection_=0; }
+    void ClosePanel(const char* why) { if(panel_) closed_=why; panel_=false; }
+    void CancelPanel(const char* why) { if(panel_) { current_=opening_; fov_=openingFov_; } ClosePanel(why); movement_.Reset(); fovDirection_=0; }
+    const char* closed_{};
 
     Channel channel_;
     bool inputReady_,xinputReady_=true,directInputReady_=true;

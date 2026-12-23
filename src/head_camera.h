@@ -13,6 +13,7 @@ struct HeadCamera {
     static constexpr uintptr_t RootRva=0xbe7404,HeadVtableRva=0xb28530,Eye=0x19d0,Fov=0x19e4;
     uintptr_t owner{};
     float eye[3]{},fov{};
+    uintptr_t manager{};
     using ReadMemory=bool (*)(uintptr_t address,void* output,size_t bytes);
     static bool Find(uintptr_t base,ReadMemory read,HeadCamera& out) noexcept {
         const auto pointer=[&](uintptr_t at,uintptr_t& value) { uint32_t raw{}; value=0; return read(at,&raw,4) && (value=raw)!=0; };
@@ -23,7 +24,7 @@ struct HeadCamera {
            !pointer(manager,begin) || !pointer(manager+4,end) || end<begin || (end-begin)%0x280 || (end-begin)/0x280>1024 ||
            !read(manager+0x140,&index,4) || index>=(end-begin)/0x280 || !pointer(begin+index*0x280,owner) ||
            !pointer(owner,table) || table!=base+HeadVtableRva || !read(owner+0xa1,name,sizeof(name)) || std::memcmp(name,"head-cam",9)) return false;
-        HeadCamera found{owner};
+        HeadCamera found{owner}; found.manager=manager;
         if(!read(owner+Eye,found.eye,sizeof(found.eye)) || !read(owner+Fov,&found.fov,4)) return false;
         for(const float value:{found.eye[0],found.eye[1],found.eye[2],found.fov}) if(!std::isfinite(value)) return false;
         out=found; return true;

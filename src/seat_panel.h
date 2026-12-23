@@ -17,7 +17,8 @@ public:
     SeatPanelImage(const SeatPanelImage&)=delete;
     SeatPanelImage& operator=(const SeatPanelImage&)=delete;
     // The panel for the menu's current state, or nullptr if it can't be drawn.
-    ID3D11Texture2D* Render(ID3D11Device* device,const seat::Menu& menu) noexcept;
+    // racePaused: the menu holds the race paused (src/seat_pause.*), and the panel says so.
+    ID3D11Texture2D* Render(ID3D11Device* device,const seat::Menu& menu,bool racePaused=false) noexcept;
 private:
     struct Gdi;
     std::unique_ptr<Gdi> gdi_;

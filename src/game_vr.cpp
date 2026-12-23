@@ -14,6 +14,7 @@
 #include "recenter_shortcut.h"
 #include "seat_menu.h"
 #include "seat_panel.h"
+#include "seat_pause.h"
 #include "seat_session.h"
 #include "hud_placement.h"
 #include "frame_timing.h"
@@ -358,8 +359,10 @@ XrPosef SeatPanelPose(const std::array<XrView,2>& views) {
 // One stereo frame's seat menu step: cockpit frames run the menu, others close it once.
 seat::Position UpdateSeat(PrototypeState& state,const XrRuntime::Frame& frame,bool cockpit) {
     if(!state.seat) return {};
+    const auto logClosed=[&] { const auto* why=state.seat->TakeClosed(); if(why && state.log) state.log("Seat menu closed: %s",why); };
     if(!cockpit) {
         if(state.seatActive) { state.seat->Inactive(); state.seatActive=false; }
+        logClosed();
         return {};
     }
     const auto now=GetTickCount64();
@@ -374,6 +377,7 @@ seat::Position UpdateSeat(PrototypeState& state,const XrRuntime::Frame& frame,bo
         }
     }
     state.seat->Update(now,GetTickCount(),GameInFront());
+    logClosed();
     state.seatActive=true;
     if(state.seat->Openings()!=state.seatOpenings) {
         state.seatOpenings=state.seat->Openings();
@@ -398,7 +402,7 @@ void DrawPerfPanel(PrototypeState& state,XrRuntime::Frame& frame) {
 // The open seat menu's panel, on top of the HUD. Only an image that was drawn is acquired.
 void DrawSeatPanel(PrototypeState& state,XrRuntime::Frame& frame) {
     if(!state.seat || !state.seat->PanelOpen()) return;
-    auto* panel=state.seatImage.Render(state.device.Get(),*state.seat);
+    auto* panel=state.seatImage.Render(state.device.Get(),*state.seat,seatpause::Active());
     if(!panel) return;
     auto image=frame.AcquireSeatPanel();
     if(image && state.seatPresenter.Draw(panel,image.Target(),image.Width(),image.Height(),TexturePresenter::Mode::StraightAlpha) && image.Complete())
