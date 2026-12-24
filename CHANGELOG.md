@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix: saving settings, or changing and restoring DiRT 3's files, could fail with "Access to the path is denied" when another program, such as a virus scanner, had the file open for a moment (#eabcffd2). While restoring, that could also bring up a needless administrator prompt. The launcher now waits up to a second for the file. It still never overwrites a file that changed in the meantime.
+
 ## 0.1.35 — race pause, HUD placement and a cockpit wheel that follows yours (Experimental)
 
 - **The cockpit steering wheel turns as far as your own** (#c4357d34, as in GRID Autosport VR). DiRT 3 turns it by an animation up to a fixed angle, whatever your wheel's rotation. New in **Controls → Driving controls**: **Cockpit steering wheel** and **Your wheel's rotation** (180–2520°, 900° by default). **Hide driver** hides the driver and turns the wheel all the way with yours; **Follow** keeps the driver and turns it degree for degree up to DiRT 3's full lock. A steering saturation, for example from **Wheel rotation…**, is taken into account. Launch VR only; Default (the game's own) stays the default, and handling and force feedback don't change.

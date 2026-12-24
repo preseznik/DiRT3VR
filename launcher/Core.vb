@@ -43,6 +43,54 @@ Public Module SafeFiles
     ' Attributes that SetFileAttributes accepts; the replacement keeps these from the file it replaces.
     Private Const CopiedAttributes As FileAttributes = FileAttributes.ReadOnly Or FileAttributes.Hidden Or FileAttributes.System Or FileAttributes.Archive Or FileAttributes.NotContentIndexed
 
+    ' How long a replacement waits for a file another program has open.
+    Private Const ReplaceWaitMs As Integer = 1000
+
+    ' Access denied, sharing violation and lock violation: what Windows reports when another program has the file open.
+    Private Function InUse(ex As Exception) As Boolean
+        Return (TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException) AndAlso {&H80070005, &H80070020, &H80070021}.Contains(ex.HResult)
+    End Function
+
+    Private Function Stamp(path As String) As (Exists As Boolean, Written As Date, Length As Long)
+        Dim info As New FileInfo(path)
+        Return (info.Exists, info.LastWriteTimeUtc, If(info.Exists, info.Length, 0L))
+    End Function
+
+    ' Whether a program has the file open for writing. Opening it without sharing writes fails while one does.
+    Private Function BeingWritten(path As String) As Boolean
+        Try
+            Using New FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)
+                Return False
+            End Using
+        Catch ex As FileNotFoundException
+            Return False
+        Catch ex As Exception When InUse(ex)
+            Return True
+        End Try
+    End Function
+
+    ' Windows refuses to replace a file while another program has it open, and a virus scanner does that for a moment
+    ' after a file is written (#eabcffd2). So wait briefly for it, but never replace a file that changed meanwhile:
+    ' callers checked its contents before. The comparison comes after any writer has closed the file, so it sees what
+    ' was written. Giving up throws Windows' own error, which recovery acts on.
+    Private Sub Replace(temporary As String, path As String)
+        Dim before = Stamp(path), started = Environment.TickCount64
+        Do
+            Dim failure As Runtime.ExceptionServices.ExceptionDispatchInfo
+            Try
+                File.Move(temporary, path, True)
+                Return
+            Catch ex As Exception When InUse(ex)
+                failure = Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex)
+            End Try
+            Do
+                If Environment.TickCount64 - started >= ReplaceWaitMs Then failure.Throw()
+                Threading.Thread.Sleep(50)
+            Loop While BeingWritten(path)
+            If Not Stamp(path).Equals(before) Then failure.Throw()
+        Loop
+    End Sub
+
     ' Replacing a file keeps its attributes. Players make game settings read-only on
     ' purpose, and Windows refuses to replace a read-only file even for administrators,
     ' so the flag is lifted only for the rename and is back afterwards (adapted from DiRT2VR).
@@ -62,7 +110,7 @@ Public Module SafeFiles
             End If
             If wasReadOnly Then SetReadOnly(path, False)
             Try
-                File.Move(temporary, path, True)
+                Replace(temporary, path)
             Finally
                 If wasReadOnly AndAlso File.Exists(path) Then SetReadOnly(path, True)
             End Try
