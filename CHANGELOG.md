@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.35 — race pause, HUD placement and a cockpit wheel that follows yours (Experimental)
+
 - **The cockpit steering wheel turns as far as your own** (#c4357d34, as in GRID Autosport VR). DiRT 3 turns it by an animation up to a fixed angle, whatever your wheel's rotation. New in **Controls → Driving controls**: **Cockpit steering wheel** and **Your wheel's rotation** (180–2520°, 900° by default). **Hide driver** hides the driver and turns the wheel all the way with yours; **Follow** keeps the driver and turns it degree for degree up to DiRT 3's full lock. A steering saturation, for example from **Wheel rotation…**, is taken into account. Launch VR only; Default (the game's own) stays the default, and handling and force feedback don't change.
 - **Place the VR HUD while you drive** (#c22fe735, as in GRID Autosport VR). In VR the seat menu has a second page: press **H** (or Y on an Xbox controller) and move the HUD with the same arrows or D-pad: up, down, closer, further, and sideways with Shift or X. **−** / **+** (or LB / RB) change its size and Backspace puts it back. It moves as you press, and saving keeps it for every car. **Graphics → VR HUD** has the same settings: new **Size** (50–200%), **Height** and **Sideways** sliders, and Distance in 0.1 m steps.
 - Fix: **Hide the driver in VR** and **Hide the co-driver in VR** (Controls → Seat) had no effect in races (#a7ea38a4). DiRT 3 shows the driver again every frame whatever the camera file says, and never reads the co-driver's switch. The renderer now hides them in the cockpit view, each on its own; the co-driver's pace notes go with the co-driver.
