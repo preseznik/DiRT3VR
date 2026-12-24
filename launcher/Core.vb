@@ -43,8 +43,8 @@ Public Module SafeFiles
     ' Attributes that SetFileAttributes accepts; the replacement keeps these from the file it replaces.
     Private Const CopiedAttributes As FileAttributes = FileAttributes.ReadOnly Or FileAttributes.Hidden Or FileAttributes.System Or FileAttributes.Archive Or FileAttributes.NotContentIndexed
 
-    ' How long a replacement waits for a file another program has open.
-    Private Const ReplaceWaitMs As Integer = 1000
+    ' How long a change waits for a file another program has open.
+    Private Const FileWaitMs As Integer = 1000
 
     ' Access denied, sharing violation and lock violation: what Windows reports when another program has the file open.
     Private Function InUse(ex As Exception) As Boolean
@@ -69,26 +69,35 @@ Public Module SafeFiles
         End Try
     End Function
 
-    ' Windows refuses to replace a file while another program has it open, and a virus scanner does that for a moment
-    ' after a file is written (#eabcffd2). So wait briefly for it, but never replace a file that changed meanwhile:
-    ' callers checked its contents before. The comparison comes after any writer has closed the file, so it sees what
-    ' was written. Giving up throws Windows' own error, which recovery acts on.
-    Private Sub Replace(temporary As String, path As String)
+    ' Windows refuses to replace, delete or rename a file while another program has it open, and a virus scanner does
+    ' that for a moment after a file is written (#eabcffd2). So wait briefly for path, but never change a file that
+    ' changed meanwhile: callers checked its contents before. The comparison comes after any writer has closed the
+    ' file, so it sees what was written. Giving up throws Windows' own error, which recovery acts on.
+    Private Sub WhenFree(path As String, change As Action)
         Dim before = Stamp(path), started = Environment.TickCount64
         Do
             Dim failure As Runtime.ExceptionServices.ExceptionDispatchInfo
             Try
-                File.Move(temporary, path, True)
+                change()
                 Return
             Catch ex As Exception When InUse(ex)
                 failure = Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex)
             End Try
             Do
-                If Environment.TickCount64 - started >= ReplaceWaitMs Then failure.Throw()
+                If Environment.TickCount64 - started >= FileWaitMs Then failure.Throw()
                 Threading.Thread.Sleep(50)
             Loop While BeingWritten(path)
             If Not Stamp(path).Equals(before) Then failure.Throw()
         Loop
+    End Sub
+
+    ' File.Delete and File.Move that wait like that.
+    Public Sub Delete(path As String)
+        WhenFree(path, Sub() File.Delete(path))
+    End Sub
+
+    Public Sub Rename(path As String, destination As String)
+        WhenFree(path, Sub() File.Move(path, destination))
     End Sub
 
     ' Replacing a file keeps its attributes. Players make game settings read-only on
@@ -110,7 +119,7 @@ Public Module SafeFiles
             End If
             If wasReadOnly Then SetReadOnly(path, False)
             Try
-                Replace(temporary, path)
+                WhenFree(path, Sub() File.Move(temporary, path, True))
             Finally
                 If wasReadOnly AndAlso File.Exists(path) Then SetReadOnly(path, True)
             End Try

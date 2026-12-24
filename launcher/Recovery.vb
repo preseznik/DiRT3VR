@@ -502,7 +502,7 @@ Public Class OwnedFileTransaction
                         ReplaceTarget(target, current, OriginalBytes(entry))
                     Else
                         SafeFiles.SetReadOnly(target, False)
-                        File.Delete(target)
+                        SafeFiles.Delete(target)
                     End If
                 Case EntryState.Conflict
                     Dim replacement As Byte() = Nothing
@@ -526,7 +526,7 @@ Public Class OwnedFileTransaction
             If entry.OriginalExists Then SafeFiles.SetReadOnly(target, entry.OriginalReadOnly)
         Next
         If conflicts.Count > 0 Then Throw New RecoveryConflictException(ConflictMessage(conflicts, journal.Entries.Count > conflicts.Count, mergeRefused), conflicts)
-        File.Move(JournalPath, Path.Combine(Folder, "restored-" & Guid.NewGuid().ToString("N") & ".json"))
+        SafeFiles.Rename(JournalPath, Path.Combine(Folder, "restored-" & Guid.NewGuid().ToString("N") & ".json"))
         Return True
     End Function
 

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Fix: saving settings, or changing and restoring DiRT 3's files, could fail with "Access to the path is denied" when another program, such as a virus scanner, had the file open for a moment (#eabcffd2). While restoring, that could also bring up a needless administrator prompt. The launcher now waits up to a second for the file. It still never overwrites a file that changed in the meantime.
+- Fix: saving settings, or changing and restoring DiRT 3's files, could fail with "Access to the path is denied" when another program, such as a virus scanner, had the file open for a moment (#eabcffd2). While restoring, that could also bring up a needless administrator prompt. The launcher now waits up to a second for the file, also before it deletes its own files at the end of a session (#66562f20). It never overwrites or deletes a file that changed while it waited.
 
 ## 0.1.35 — race pause, HUD placement and a cockpit wheel that follows yours (Experimental)
 
