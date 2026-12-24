@@ -73,6 +73,7 @@ Public Class InteractiveSession
         Anisotropy.Configure(start, settings.VrAnisotropy)
         Session.ConfigureSteeringShake(start, settings)
         CockpitWheels.Configure(start, settings, steeringShare)
+        Session.ConfigureHiddenPeople(start, settings)
         ' Controller rumble (#91571fbe): the strength, and engine and braking rumble when the telemetry has a source.
         RumbleLaunch.Configure(start, settings, telemetry)
         ' The VR field of view (#16a86c75, #47d16d40; Lens's contract): only a share under 100% is passed.

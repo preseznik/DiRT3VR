@@ -314,7 +314,7 @@ void ObserveCreation(HRESULT result, ID3D11Device* device, IDXGISwapChain* chain
         if(state.supported && backgroundplay::Requested()) backgroundplay::Install(Log);
         if(state.supported && steeringshake::Requested()) steeringshake::Install(Log);
         if(wheelrotation::Options wheel; state.supported && wheelrotation::Requested(wheel)) wheelrotation::Install(wheel,Log);
-        if(state.supported && hidedriver::Requested()) hidedriver::Install(Log);
+        if(hidedriver::Options hide; state.supported && hidedriver::Requested(hide)) hidedriver::Install(hide,Log);
         if(state.supported && rumble::Requested()) rumble::Install(Log);
         if(state.supported && directpractice::Requested()) directpractice::Install(Log);
         if(state.supported && directpractice::ReturnRequested()) directpractice::InstallReturn(Log);

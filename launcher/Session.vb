@@ -15,6 +15,14 @@ Public Module Session
         If settings.CockpitSteeringShakeOff Then start.Environment("DIRT3VR_STEERING_SHAKE_OFF") = "1"
     End Sub
 
+    ' Hide the driver / the co-driver in VR. A race doesn't follow the camera files' switches for them, so the renderer
+    ' hides them (src/hide_driver.h).
+    Public Sub ConfigureHiddenPeople(start As ProcessStartInfo, settings As LauncherSettings)
+        For Each item In {("DIRT3VR_HIDE_DRIVER", settings.HidesDriver()), ("DIRT3VR_HIDE_CODRIVER", settings.CockpitHideCoDriver)}
+            If item.Item2 Then start.Environment(item.Item1) = "1" Else start.Environment.Remove(item.Item1)
+        Next
+    End Sub
+
     Public Function LaunchDesktop(context As InstallContext, settings As LauncherSettings, Optional monitor As Drawing.Size = Nothing) As Process
         If settings.SkipStartupMovies Then Throw New IOException("Startup logo skipping requires the managed startup session.")
         If settings.LaunchMode = "direct" Then Throw New IOException("Direct practice requires the managed desktop session.")

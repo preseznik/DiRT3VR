@@ -8,7 +8,6 @@ Public NotInheritable Class CockpitWheels
     Public Const Game As String = "game", HideDriver As String = "hide-driver", Follow As String = "follow"
     Public Const DefaultRotation As Integer = 900
     Public Const EnvironmentName As String = "DIRT3VR_COCKPIT_WHEEL"
-    Public Const HideDriverEnvironment As String = "DIRT3VR_HIDE_DRIVER"
     Public Shared ReadOnly Modes As String() = {Game, HideDriver, Follow}
     Public Shared ReadOnly Names As String() = {"Default (game)", "Hide driver", "Follow"}
     ' The renderer's smallest rotation (minimumDegrees).
@@ -52,7 +51,5 @@ Public NotInheritable Class CockpitWheels
     Public Shared Sub Configure(start As ProcessStartInfo, settings As LauncherSettings, steeringShare As Decimal)
         Dim value = LaunchValue(settings, steeringShare)
         If value = "" Then start.Environment.Remove(EnvironmentName) Else start.Environment(EnvironmentName) = value
-        ' A race shows the driver whatever the camera file says, so the renderer hides the driver (src/hide_driver.h).
-        If settings.HidesDriver() Then start.Environment(HideDriverEnvironment) = "1" Else start.Environment.Remove(HideDriverEnvironment)
     End Sub
 End Class
