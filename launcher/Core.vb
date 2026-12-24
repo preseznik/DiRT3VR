@@ -246,6 +246,10 @@ Public Class LauncherSettings
     Public Property CockpitSteady As Boolean = True
     Public Property CockpitHideDriver As Boolean
     Public Property CockpitHideCoDriver As Boolean
+    ' VR: how the cockpit steering wheel turns (CockpitWheels, #c4357d34), and the player's own wheel's rotation lock to
+    ' lock for it. The player's rig, so settings profiles keep the local values; an invalid saved value falls back.
+    Public Property CockpitWheel As String = CockpitWheels.Game
+    Public Property CockpitWheelRotation As Integer = CockpitWheels.DefaultRotation
     ' Visual steering-wheel rumble only, in desktop and VR cockpit animation (#97f9c211).
     Public Property CockpitSteeringShakeOff As Boolean = True
     ' Controller rumble (#91571fbe, ported from GRID Autosport VR 0.2.16; RumbleLaunch, src/rumble.h): the strength of
@@ -330,6 +334,11 @@ Public Class LauncherSettings
     ' The lowest VR field of view: 50% with Helmet view (height only), 70% otherwise.
     Public Shared Function MinimumFieldOfView(helmetView As Boolean) As Integer
         Return If(helmetView, MinimumHelmetFieldOfView, MinimumVrFieldOfView)
+    End Function
+
+    ' VR hides the driver by the Seat option or for a cockpit wheel that turns all the way (CockpitWheels).
+    Public Function HidesDriver() As Boolean
+        Return CockpitHideDriver OrElse CockpitWheel = CockpitWheels.HideDriver
     End Function
 
     ' The kept width and height of each eye's field of view, in percent.
@@ -431,6 +440,8 @@ Public Class LauncherSettings
         If Not VrAntiAliasingChoices.Contains(VrAntiAliasing) Then Throw New IOException("Choose Off, 2× or 4× VR anti-aliasing.")
         If Not AnisotropyLevels.Contains(DesktopAnisotropy) OrElse Not AnisotropyLevels.Contains(VrAnisotropy) Then Throw New IOException("Choose Use game setting, Off, 2×, 4×, 8× or 16× anisotropic filtering.")
         If DesktopFov < -SeatOffset.FovNarrower OrElse DesktopFov > SeatOffset.FovWider Then Throw New IOException("Choose a cockpit field of view between " & SeatOffset.FovNarrower & "° narrower and " & SeatOffset.FovWider & "° wider.")
+        If Not CockpitWheels.Modes.Contains(CockpitWheel) Then CockpitWheel = CockpitWheels.Game
+        If Not CockpitWheels.ValidRotation(CockpitWheelRotation) Then CockpitWheelRotation = CockpitWheels.DefaultRotation
         If RumbleStrength < 100 OrElse RumbleStrength > 400 OrElse RumbleStrength Mod 10 <> 0 Then RumbleStrength = DefaultRumbleStrength
         If RumbleEngine < 0 OrElse RumbleEngine > 100 OrElse RumbleEngine Mod 5 <> 0 Then RumbleEngine = DefaultRumbleEngine
         If RumbleBraking < 0 OrElse RumbleBraking > 100 OrElse RumbleBraking Mod 5 <> 0 Then RumbleBraking = DefaultRumbleBraking

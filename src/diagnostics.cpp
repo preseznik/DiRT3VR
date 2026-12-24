@@ -11,6 +11,8 @@
 #include "anisotropic_filter.h"
 #include "cockpit_start.h"
 #include "steering_shake.h"
+#include "wheel_rotation.h"
+#include "hide_driver.h"
 #include "rumble.h"
 #if defined(DIRT3VR_RESEARCH_PATCHES)
 #include "research_patch.h"
@@ -311,6 +313,8 @@ void ObserveCreation(HRESULT result, ID3D11Device* device, IDXGISwapChain* chain
         auto& state = GetState();
         if(state.supported && backgroundplay::Requested()) backgroundplay::Install(Log);
         if(state.supported && steeringshake::Requested()) steeringshake::Install(Log);
+        if(wheelrotation::Options wheel; state.supported && wheelrotation::Requested(wheel)) wheelrotation::Install(wheel,Log);
+        if(state.supported && hidedriver::Requested()) hidedriver::Install(Log);
         if(state.supported && rumble::Requested()) rumble::Install(Log);
         if(state.supported && directpractice::Requested()) directpractice::Install(Log);
         if(state.supported && directpractice::ReturnRequested()) directpractice::InstallReturn(Log);

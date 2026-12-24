@@ -111,6 +111,11 @@ Public Class MainForm
     Private ReadOnly lastSessionSummary As New Label With {.Name = "LastVrSession", .AutoSize = True, .UseMnemonic = False, .Margin = New Padding(0, 4, 0, 12)}
     Private ReadOnly refreshHeadset As New Button With {.Name = "RefreshHeadset", .Text = "Refresh headset resolution", .AutoSize = True}
     Private directPicker As DirectPracticePicker
+    ' How the cockpit steering wheel turns in VR (CockpitWheels order) and the player's own wheel's rotation for it.
+    Private ReadOnly cockpitWheel As New ComboBox With {.Name = "CockpitWheel", .AccessibleName = "Cockpit steering wheel", .DropDownStyle = ComboBoxStyle.DropDownList}
+    Private ReadOnly cockpitWheelRotation As New NumericUpDown With {.Name = "CockpitWheelRotation", .AccessibleName = "Your wheel's rotation in degrees", .Minimum = DrivingControls.MinimumWheelRotation, .Maximum = DrivingControls.MaximumWheelRotation, .Increment = 10, .Value = CockpitWheels.DefaultRotation, .Width = 92, .Anchor = AnchorStyles.Left}
+    Friend Const CockpitWheelHelp As String = "DiRT 3 turns the steering wheel in the cockpit only as far as its driver's hands go, whatever your wheel's rotation. Hide driver hides the driver's body and arms and turns the cockpit wheel as far as your own. Follow keeps the driver: the wheel turns with yours, degree for degree, up to DiRT 3's full lock, and stays there as you turn further. For Launch VR only; handling and force feedback don't change."
+    Friend Const CockpitWheelRotationHelp As String = "The rotation set in your wheel's own software (G HUB, Fanatec, Thrustmaster), lock to lock. If your steering in DiRT 3 reaches full lock earlier, for example with Wheel rotation… in Driving controls, DiRT3VR takes that into account."
     Private seatPicker As SeatPicker
     Private WithEvents desktopQuality As QualityChoices
     Private WithEvents vrQuality As QualityChoices
@@ -690,6 +695,15 @@ Public Class MainForm
         Dim drivingButton As New Button With {.Name = "DrivingControls", .Text = "Driving controls…", .AutoSize = True}
         driving.Controls.Add(drivingButton)
         driving.Controls.Add(drivingSummary)
+        cockpitWheel.Items.AddRange(CockpitWheels.Names)
+        Field(driving, "Cockpit steering wheel", cockpitWheel)
+        StyleChoice(cockpitWheel, driving)
+        driving.Controls.Add(Info(CockpitWheelHelp))
+        Field(driving, "Your wheel's rotation (°)", cockpitWheelRotation)
+        driving.Controls.Add(Info(CockpitWheelRotationHelp))
+        tips.SetToolTip(cockpitWheel, CockpitWheelHelp)
+        tips.SetToolTip(cockpitWheelRotation, CockpitWheelRotationHelp)
+        AddHandler cockpitWheel.SelectedIndexChanged, Sub() cockpitWheelRotation.Enabled = cockpitWheel.SelectedIndex > 0
         AddHandler drivingButton.Click, Sub() OpenDrivingControls()
         UpdateDrivingSummary()
         Dim vrControls = SectionTab(sections, "VR and seat controls")
@@ -1089,6 +1103,8 @@ Public Class MainForm
         toggleKey = settings.ToggleVrKey : toggleModifiers = settings.ToggleVrModifiers : toggleDevice = settings.ToggleVrDevice : capturingToggle = False : UpdateToggleLabels()
         seatMenuDesktop.Checked = settings.SeatMenuOnDesktop
         cockpitSteeringShakeOff.Checked = settings.CockpitSteeringShakeOff
+        cockpitWheel.SelectedIndex = Math.Max(0, Array.IndexOf(CockpitWheels.Modes, settings.CockpitWheel))
+        cockpitWheelRotation.Value = settings.CockpitWheelRotation : cockpitWheelRotation.Enabled = cockpitWheel.SelectedIndex > 0
         rumbleStrength.Value = settings.RumbleStrength \ 10 : rumbleEngine.Value = settings.RumbleEngine \ 5 : rumbleBraking.Value = settings.RumbleBraking \ 5
         recenterKeepLevel.Checked = settings.RecenterKeepLevel
         renderScale.Value = settings.VrRenderScale
@@ -1141,7 +1157,7 @@ Public Class MainForm
             .DirectGearbox = directGearbox, .DirectAbs = directPicker.AssistStates.Abs, .DirectStability = directPicker.AssistStates.Stability,
             .DirectCornerBraking = directPicker.AssistStates.CornerBraking, .DirectThrottle = directPicker.AssistStates.Throttle, .DirectSteering = directPicker.AssistStates.Steering,
             .SeatOffsets = seatPicker.Offsets, .SeatSameForAll = seatPicker.SameForAll, .SeatAllCars = seatPicker.AllCars, .StartInCockpit = seatPicker.StartInCockpit, .SeatOnDesktop = seatPicker.OnDesktop,
-            .CockpitSteady = seatPicker.SteadyCamera, .CockpitHideDriver = seatPicker.HidesDriver, .CockpitHideCoDriver = seatPicker.HidesCoDriver, .CockpitSteeringShakeOff = cockpitSteeringShakeOff.Checked, .DesktopFov = seatPicker.DesktopFieldOfView,
+            .CockpitSteady = seatPicker.SteadyCamera, .CockpitHideDriver = seatPicker.HidesDriver, .CockpitHideCoDriver = seatPicker.HidesCoDriver, .CockpitSteeringShakeOff = cockpitSteeringShakeOff.Checked, .CockpitWheel = CockpitWheels.Modes(Math.Max(0, cockpitWheel.SelectedIndex)), .CockpitWheelRotation = CInt(cockpitWheelRotation.Value), .DesktopFov = seatPicker.DesktopFieldOfView,
             .RumbleStrength = rumbleStrength.Value * 10, .RumbleEngine = rumbleEngine.Value * 5, .RumbleBraking = rumbleBraking.Value * 5}
     End Function
 
@@ -1564,6 +1580,7 @@ Public Class MainForm
                 "Driving controls… binds your wheel, pedals, shifter, controller and keys for direct practice, with Launch and Launch VR. A direct start doesn't load your DiRT 3 profile, so DiRT3VR reads the controls saved in it (from Steam's copy of your DiRT 3 save, never changed) and direct practice starts from those: actions you don't bind here keep your own DiRT 3 binding. With Direct practice starts from my DiRT 3 controls off, or without a saved profile, DiRT 3 uses its default preset for each device. DiRT 3 saves control changes only when you leave its Controls menu and quit through its menus; ending the session or closing the window can lose them. It also skips the Press Start screen, where DiRT 3 normally picks your controller, so DiRT3VR gives the player one device: the one you pick under Drives with, else the device you bound steering to (or the one with most bindings), since DiRT 3 drives with one device per player; without bindings here DiRT 3 picks the keyboard. Gearbox chooses automatic gears (DiRT 3's default), sequential, H-pattern or H-pattern with clutch for direct practice; Save keeps it with the bindings. The Binding wizard asks for the essentials (steering, pedals, clutch, handbrake, gear up and down, change view, look back and pause), then offers the H-pattern shifter, flashback and replays, menus, and look and horn; Skip keeps an action's current binding, and only finished groups are kept. Key… and Device… rebind one action, Calibrate… sets an axis's direction, dead zone and saturation, Wheel rotation… sets how far you turn your wheel for full steering lock (your wheel's rotation and the rotation you want in DiRT 3 set the steering saturation), and Xbox preset loads DiRT 3's own Xbox controller layout. Presets save and load whole binding sets. For each bound device the session writes a complete action map (DiRT 3's own map for that device with your bindings in place) and lists it in actionmap\actionMapPaths.xml; both are removed after exit, like DiRT3VR's other temporary changes. Two identical devices share one map, as DiRT 3 tells devices apart by name. Also in Normal launches (on by default) writes the same maps for Normal launches; there DiRT 3 loads your profile and still picks your controller at its Press Start screen, so press a button on the wheel or controller you want to drive with." & vbCrLf & vbCrLf &
                 "Live input and force feedback shows your wheel, pedals, shifter and controllers as Windows reports them and tests rumble or force feedback on each one. It reads devices without taking them over and changes no game or Windows setting. Close DiRT 3 before testing force feedback." & vbCrLf & vbCrLf &
                 RumbleHelp & vbCrLf & vbCrLf & RumbleEffectsHelp & vbCrLf & vbCrLf &
+                "Cockpit steering wheel (Default by default): " & CockpitWheelHelp & " Your wheel's rotation: " & CockpitWheelRotationHelp & vbCrLf & vbCrLf &
                 recenter & " recenters the headset view while DiRT 3 is in front. To change it, click the key under VR and seat controls and press another key, optionally with Ctrl, Alt or Shift; Esc cancels. DiRT 3 still receives the key, so pick one the game doesn't use. Alt+Tab, Alt+F4 and Ctrl+Alt+Delete are reserved." & vbCrLf & vbCrLf &
                 "Bind a button… adds a controller, wheel or button-box button, or a D-pad / hat direction, as another way to recenter. During VR the launcher watches it only while DiRT 3 is in front, without taking the device over. Clear removes it." & vbCrLf & vbCrLf &
                 "Toggle VR key (F6 by default) switches the headset between VR and a flat screen in front of you while DiRT 3 is in front, for a view that looks wrong or uncomfortable; press it again to go back. Every VR session starts in VR. Toggle VR button adds a controller, wheel or button-box button for the same, watched like the recenter button. No key removes the key. DiRT 3 also receives the key or button, so pick one the game doesn't use (F9 is its Replay UI key)." & vbCrLf & vbCrLf &

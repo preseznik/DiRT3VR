@@ -143,12 +143,12 @@ Public NotInheritable Class SeatPositions
             item.ClearSessionFlags()
         Next
         ' Start races in the cockpit view needs no camera file change: the renderer keeps the race in head-cam.
-        If vr AndAlso (settings.CockpitSteady OrElse settings.CockpitHideDriver OrElse settings.CockpitHideCoDriver) Then
+        If vr AndAlso (settings.CockpitSteady OrElse settings.HidesDriver() OrElse settings.CockpitHideCoDriver) Then
             For Each car In EventCatalog.Current.Cars
                 If Not result.ContainsKey(car.Code) Then result(car.Code) = New SeatOffset
                 Dim item = result(car.Code)
                 item.Steady = settings.CockpitSteady
-                item.HideDriver = settings.CockpitHideDriver : item.HideCoDriver = settings.CockpitHideCoDriver
+                item.HideDriver = settings.HidesDriver() : item.HideCoDriver = settings.CockpitHideCoDriver
             Next
         End If
         If Not vr AndAlso settings.DesktopFov <> 0 Then

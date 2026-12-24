@@ -15,6 +15,11 @@ movies use a virtual screen.
 removes the game's artificial wheel twitch on the monitor and in VR. It starts
 checked by default; save and relaunch to apply. Existing saved choices are kept.
 
+**Controls → Driving controls → Cockpit steering wheel** turns the cockpit's
+wheel as far as your own in VR: **Hide driver** all the way, **Follow** up to
+DiRT 3's full lock with the driver's hands on it. Set **Your wheel's rotation**
+to the one in your wheel's software. The default is the game's own.
+
 Tested with a **Quest 3 through Virtual Desktop (VDXR) and SteamVR**, an Xbox
 controller and a Logitech G920. Other headsets and OpenXR runtimes need more
 testing.
