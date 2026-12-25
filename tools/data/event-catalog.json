@@ -61,7 +61,8 @@
       "trackName": "ASPEN RALLYX",
       "locationName": "ASPEN",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 2575,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 227,
@@ -89,7 +90,8 @@
       "trackName": "ASPEN RALLYX",
       "locationName": "ASPEN",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 2575,
+      "reverseOf": 248,
       "conditions": [
         {
           "id": 228,
@@ -117,7 +119,8 @@
       "trackName": "ASPEN RALLYX",
       "locationName": "ASPEN",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 1573,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 230,
@@ -145,7 +148,8 @@
       "trackName": "ASPEN RALLYX",
       "locationName": "ASPEN",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 1573,
+      "reverseOf": 250,
       "conditions": [
         {
           "id": 233,
@@ -173,7 +177,8 @@
       "trackName": "LA COLISEUM RALLYX",
       "locationName": "L.A. COLISEUM",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 2016,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 234,
@@ -194,7 +199,8 @@
       "trackName": "LA COLISEUM RALLYX",
       "locationName": "L.A. COLISEUM",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 2016,
+      "reverseOf": 252,
       "conditions": [
         {
           "id": 235,
@@ -215,7 +221,8 @@
       "trackName": "LA COLISEUM RALLYX",
       "locationName": "L.A. COLISEUM",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 1037,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 236,
@@ -243,7 +250,8 @@
       "trackName": "LA COLISEUM RALLYX",
       "locationName": "L.A. COLISEUM",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 1037,
+      "reverseOf": 254,
       "conditions": [
         {
           "id": 239,
@@ -271,7 +279,8 @@
       "trackName": "MONACO RALLYX",
       "locationName": "MONACO",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 1278,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 240,
@@ -292,7 +301,8 @@
       "trackName": "MONACO RALLYX",
       "locationName": "MONACO",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 1278,
+      "reverseOf": 257,
       "conditions": [
         {
           "id": 241,
@@ -313,7 +323,8 @@
       "trackName": "MONACO RALLYX",
       "locationName": "MONACO",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 1035,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 243,
@@ -341,7 +352,8 @@
       "trackName": "MONACO RALLYX",
       "locationName": "MONACO",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 1022,
+      "reverseOf": 259,
       "conditions": [
         {
           "id": 245,
@@ -369,7 +381,8 @@
       "trackName": "SHIBUYA RALLYX",
       "locationName": "SHIBUYA",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 2003,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 250,
@@ -390,7 +403,8 @@
       "trackName": "SHIBUYA RALLYX",
       "locationName": "SHIBUYA",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 2004,
+      "reverseOf": 303,
       "conditions": [
         {
           "id": 251,
@@ -411,7 +425,8 @@
       "trackName": "SHIBUYA RALLYX",
       "locationName": "SHIBUYA",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 907,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 252,
@@ -432,7 +447,8 @@
       "trackName": "SHIBUYA RALLYX",
       "locationName": "SHIBUYA",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 908,
+      "reverseOf": 305,
       "conditions": [
         {
           "id": 253,
@@ -453,7 +469,8 @@
       "trackName": "SMELTER RALLYX",
       "locationName": "SMELTER",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 1719,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 246,
@@ -474,7 +491,8 @@
       "trackName": "SMELTER RALLYX",
       "locationName": "SMELTER",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 1719,
+      "reverseOf": 261,
       "conditions": [
         {
           "id": 247,
@@ -495,7 +513,8 @@
       "trackName": "SMELTER RALLYX",
       "locationName": "SMELTER",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 977,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 292,
@@ -523,7 +542,8 @@
       "trackName": "SMELTER RALLYX",
       "locationName": "SMELTER",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 977,
+      "reverseOf": 263,
       "conditions": [
         {
           "id": 249,
@@ -552,6 +572,7 @@
       "locationName": "FINLAND",
       "trackType": "point_to_point",
       "lengthMetres": 6986,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 155,
@@ -601,6 +622,7 @@
       "locationName": "FINLAND",
       "trackType": "point_to_point",
       "lengthMetres": 3441,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 278,
@@ -650,6 +672,7 @@
       "locationName": "FINLAND",
       "trackType": "point_to_point",
       "lengthMetres": 3929,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 279,
@@ -699,6 +722,7 @@
       "locationName": "KENYA",
       "trackType": "point_to_point",
       "lengthMetres": 8565,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 167,
@@ -734,6 +758,7 @@
       "locationName": "KENYA",
       "trackType": "point_to_point",
       "lengthMetres": 8556,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 172,
@@ -769,6 +794,7 @@
       "locationName": "KENYA",
       "trackType": "point_to_point",
       "lengthMetres": 4234,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 174,
@@ -804,6 +830,7 @@
       "locationName": "MICHIGAN",
       "trackType": "point_to_point",
       "lengthMetres": 7231,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 179,
@@ -853,6 +880,7 @@
       "locationName": "MICHIGAN",
       "trackType": "point_to_point",
       "lengthMetres": 3520,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 181,
@@ -902,6 +930,7 @@
       "locationName": "MICHIGAN",
       "trackType": "point_to_point",
       "lengthMetres": 3483,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 184,
@@ -951,6 +980,7 @@
       "locationName": "NORWAY",
       "trackType": "point_to_point",
       "lengthMetres": 8454,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 188,
@@ -993,6 +1023,7 @@
       "locationName": "NORWAY",
       "trackType": "point_to_point",
       "lengthMetres": 4237,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 193,
@@ -1035,6 +1066,7 @@
       "locationName": "NORWAY",
       "trackType": "point_to_point",
       "lengthMetres": 4091,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 197,
@@ -1076,7 +1108,8 @@
       "trackName": "ASPEN LANDRUSH",
       "locationName": "ASPEN",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 1907,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 214,
@@ -1111,7 +1144,8 @@
       "trackName": "ASPEN LANDRUSH",
       "locationName": "ASPEN",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 1907,
+      "reverseOf": 269,
       "conditions": [
         {
           "id": 217,
@@ -1146,7 +1180,8 @@
       "trackName": "ASPEN LANDRUSH",
       "locationName": "ASPEN",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 1397,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 218,
@@ -1167,7 +1202,8 @@
       "trackName": "ASPEN LANDRUSH",
       "locationName": "ASPEN",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 1397,
+      "reverseOf": 271,
       "conditions": [
         {
           "id": 219,
@@ -1188,7 +1224,8 @@
       "trackName": "SMELTER LANDRUSH",
       "locationName": "SMELTER",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 1624,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 220,
@@ -1209,7 +1246,8 @@
       "trackName": "SMELTER LANDRUSH",
       "locationName": "SMELTER",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 1624,
+      "reverseOf": 273,
       "conditions": [
         {
           "id": 221,
@@ -1230,7 +1268,8 @@
       "trackName": "SMELTER LANDRUSH",
       "locationName": "SMELTER",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 948,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 294,
@@ -1265,7 +1304,8 @@
       "trackName": "SMELTER LANDRUSH",
       "locationName": "SMELTER",
       "trackType": "circuit",
-      "lengthMetres": 0,
+      "lengthMetres": 948,
+      "reverseOf": 275,
       "conditions": [
         {
           "id": 293,
@@ -1301,6 +1341,7 @@
       "locationName": "FINLAND",
       "trackType": "point_to_point",
       "lengthMetres": 5982,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 1,
@@ -1350,6 +1391,7 @@
       "locationName": "FINLAND",
       "trackType": "point_to_point",
       "lengthMetres": 6249,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 7,
@@ -1399,6 +1441,7 @@
       "locationName": "FINLAND",
       "trackType": "point_to_point",
       "lengthMetres": 5604,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 14,
@@ -1448,6 +1491,7 @@
       "locationName": "FINLAND",
       "trackType": "point_to_point",
       "lengthMetres": 2733,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 18,
@@ -1497,6 +1541,7 @@
       "locationName": "FINLAND",
       "trackType": "point_to_point",
       "lengthMetres": 2911,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 19,
@@ -1546,6 +1591,7 @@
       "locationName": "FINLAND",
       "trackType": "point_to_point",
       "lengthMetres": 3193,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 274,
@@ -1595,6 +1641,7 @@
       "locationName": "FINLAND",
       "trackType": "point_to_point",
       "lengthMetres": 2759,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 28,
@@ -1644,6 +1691,7 @@
       "locationName": "FINLAND",
       "trackType": "point_to_point",
       "lengthMetres": 3202,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 34,
@@ -1693,6 +1741,7 @@
       "locationName": "KENYA",
       "trackType": "point_to_point",
       "lengthMetres": 4719,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 35,
@@ -1728,6 +1777,7 @@
       "locationName": "KENYA",
       "trackType": "point_to_point",
       "lengthMetres": 4167,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 38,
@@ -1763,6 +1813,7 @@
       "locationName": "KENYA",
       "trackType": "point_to_point",
       "lengthMetres": 2364,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 41,
@@ -1798,6 +1849,7 @@
       "locationName": "KENYA",
       "trackType": "point_to_point",
       "lengthMetres": 3239,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 44,
@@ -1833,6 +1885,7 @@
       "locationName": "KENYA",
       "trackType": "point_to_point",
       "lengthMetres": 2788,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 47,
@@ -1868,6 +1921,7 @@
       "locationName": "KENYA",
       "trackType": "point_to_point",
       "lengthMetres": 2764,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 50,
@@ -1903,6 +1957,7 @@
       "locationName": "KENYA",
       "trackType": "point_to_point",
       "lengthMetres": 2913,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 55,
@@ -1938,6 +1993,7 @@
       "locationName": "KENYA",
       "trackType": "point_to_point",
       "lengthMetres": 3246,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 56,
@@ -1973,6 +2029,7 @@
       "locationName": "MICHIGAN",
       "trackType": "point_to_point",
       "lengthMetres": 5356,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 280,
@@ -2022,6 +2079,7 @@
       "locationName": "MICHIGAN",
       "trackType": "point_to_point",
       "lengthMetres": 5214,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 66,
@@ -2071,6 +2129,7 @@
       "locationName": "MICHIGAN",
       "trackType": "point_to_point",
       "lengthMetres": 4813,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 282,
@@ -2120,6 +2179,7 @@
       "locationName": "MICHIGAN",
       "trackType": "point_to_point",
       "lengthMetres": 2391,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 73,
@@ -2169,6 +2229,7 @@
       "locationName": "MICHIGAN",
       "trackType": "point_to_point",
       "lengthMetres": 2660,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 77,
@@ -2218,6 +2279,7 @@
       "locationName": "MICHIGAN",
       "trackType": "point_to_point",
       "lengthMetres": 2738,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 81,
@@ -2267,6 +2329,7 @@
       "locationName": "MICHIGAN",
       "trackType": "point_to_point",
       "lengthMetres": 2423,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 83,
@@ -2316,6 +2379,7 @@
       "locationName": "MICHIGAN",
       "trackType": "point_to_point",
       "lengthMetres": 2803,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 88,
@@ -2365,6 +2429,7 @@
       "locationName": "MONTE CARLO",
       "trackType": "point_to_point",
       "lengthMetres": 5659,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 123,
@@ -2400,6 +2465,7 @@
       "locationName": "MONTE CARLO",
       "trackType": "point_to_point",
       "lengthMetres": 6237,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 129,
@@ -2435,6 +2501,7 @@
       "locationName": "MONTE CARLO",
       "trackType": "point_to_point",
       "lengthMetres": 6329,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 133,
@@ -2470,6 +2537,7 @@
       "locationName": "MONTE CARLO",
       "trackType": "point_to_point",
       "lengthMetres": 5254,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 137,
@@ -2505,6 +2573,7 @@
       "locationName": "MONTE CARLO",
       "trackType": "point_to_point",
       "lengthMetres": 3038,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 139,
@@ -2540,6 +2609,7 @@
       "locationName": "MONTE CARLO",
       "trackType": "point_to_point",
       "lengthMetres": 3433,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 144,
@@ -2575,6 +2645,7 @@
       "locationName": "MONTE CARLO",
       "trackType": "point_to_point",
       "lengthMetres": 2599,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 147,
@@ -2610,6 +2681,7 @@
       "locationName": "MONTE CARLO",
       "trackType": "point_to_point",
       "lengthMetres": 2563,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 153,
@@ -2645,6 +2717,7 @@
       "locationName": "NORWAY",
       "trackType": "point_to_point",
       "lengthMetres": 5210,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 92,
@@ -2687,6 +2760,7 @@
       "locationName": "NORWAY",
       "trackType": "point_to_point",
       "lengthMetres": 4828,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 95,
@@ -2729,6 +2803,7 @@
       "locationName": "NORWAY",
       "trackType": "point_to_point",
       "lengthMetres": 5284,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 99,
@@ -2771,6 +2846,7 @@
       "locationName": "NORWAY",
       "trackType": "point_to_point",
       "lengthMetres": 2851,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 103,
@@ -2813,6 +2889,7 @@
       "locationName": "NORWAY",
       "trackType": "point_to_point",
       "lengthMetres": 2862,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 108,
@@ -2855,6 +2932,7 @@
       "locationName": "NORWAY",
       "trackType": "point_to_point",
       "lengthMetres": 3447,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 111,
@@ -2897,6 +2975,7 @@
       "locationName": "NORWAY",
       "trackType": "point_to_point",
       "lengthMetres": 3601,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 117,
@@ -2939,6 +3018,7 @@
       "locationName": "NORWAY",
       "trackType": "point_to_point",
       "lengthMetres": 3700,
+      "reverseOf": 0,
       "conditions": [
         {
           "id": 120,

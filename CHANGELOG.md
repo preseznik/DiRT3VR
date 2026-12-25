@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Direct practice tells a track's layouts apart** (#407d4902, iztok's report that every Monaco rallycross layout looked the same). DiRT 3 has two roads on each rallycross and Land Rush track and lists each twice, once per direction, under four names that say nothing about it. The route list and the summary now show each circuit's length and which one is another in reverse, for example "PORT NEUVE (1.3 km, CASINO SQUARE in reverse)". Which layout DiRT 3 is asked for hasn't changed.
 - Fix: saving settings, or changing and restoring DiRT 3's files, could fail with "Access to the path is denied" when another program, such as a virus scanner, had the file open for a moment (#eabcffd2). While restoring, that could also bring up a needless administrator prompt. The launcher now waits up to a second for the file, also before it deletes its own files at the end of a session (#66562f20). It never overwrites or deletes a file that changed while it waited.
 
 ## 0.1.35 — race pause, HUD placement and a cockpit wheel that follows yours (Experimental)
