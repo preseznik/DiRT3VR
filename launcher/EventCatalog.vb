@@ -34,6 +34,9 @@ Public NotInheritable Class EventCatalog
     Public Class EventRoute
         Public Property Id As Integer
         Public Property Discipline As String = ""
+        ' The race type a direct start has to ask DiRT 3 for (#44edb8f3): "gymkhana", "joyride" (Battersea's DC
+        ' Compound), or "" for the disciplines DiRT 3's benchmark start knows by itself.
+        Public Property RaceType As String = ""
         Public Property Country As String = ""
         Public Property Track As String = ""
         Public Property Route As String = ""
@@ -49,9 +52,16 @@ Public NotInheritable Class EventCatalog
         ' Single Race order; empty for a catalog without conditions (the route's default only).
         Public Property Conditions As New List(Of EventCondition)
 
+        ' Laps and opponents are for circuit races; DiRT 3 lists the gymkhana layouts as circuits too.
+        <Serialization.JsonIgnore> Public ReadOnly Property IsCircuitRace As Boolean
+            Get
+                Return TrackType = "circuit" AndAlso RaceType = ""
+            End Get
+        End Property
+
         Public Overrides Function ToString() As String
             Dim length = If(LengthMetres > 0, (LengthMetres / 1000.0).ToString("0.0", Globalization.CultureInfo.InvariantCulture) & " km", "")
-            Dim details = String.Join(", ", {length, If(ReverseOfName <> "", ReverseOfName & " in reverse", "")}.Where(Function(item) item <> ""))
+            Dim details = String.Join(", ", {length, If(ReverseOfName <> "", ReverseOfName & " in reverse", ""), If(RaceType = "joyride", "Battersea, joyride", "")}.Where(Function(item) item <> ""))
             Return LocationName & " – " & Name & If(details <> "", " (" & details & ")", "")
         End Function
     End Class
@@ -100,6 +110,8 @@ Public NotInheritable Class EventCatalog
         If catalog.Disciplines.Any(Function(item) Not Identifier.IsMatch(item.Id)) OrElse disciplineIds.Count <> catalog.Disciplines.Count Then Throw New IOException("Invalid event catalog disciplines.")
         If catalog.Routes.Any(Function(item) Not disciplineIds.Contains(item.Discipline) OrElse Not Identifier.IsMatch(item.Country) OrElse Not Identifier.IsMatch(item.Track) OrElse Not Identifier.IsMatch(item.Route)) OrElse
            catalog.Routes.Select(Function(item) item.Id).Distinct().Count() <> catalog.Routes.Count Then Throw New IOException("Invalid event catalog routes.")
+        ' The race type becomes a renderer value, so only the ones it knows are accepted.
+        If catalog.Routes.Any(Function(item) item.RaceType Is Nothing OrElse (item.RaceType <> "" AndAlso Not DirectPractice.RaceTypeValues.ContainsKey(item.RaceType))) Then Throw New IOException("Invalid event catalog race types.")
         For Each item In catalog.Routes.Where(Function(entry) entry.ReverseOf <> 0)
             Dim other = catalog.FindRoute(item.ReverseOf)
             If other Is Nothing OrElse other Is item OrElse other.ReverseOf <> 0 OrElse other.Country <> item.Country OrElse other.Track <> item.Track OrElse other.Discipline <> item.Discipline Then Throw New IOException("Invalid event catalog directions.")

@@ -278,9 +278,9 @@ Public NotInheritable Class DirectPracticePicker
         Edited()
     End Sub
 
-    ' Laps and opponents apply to circuits; point-to-point stages are one run, alone.
+    ' Laps and opponents apply to circuits; point-to-point stages and gymkhana are one run, alone.
     Private Sub UpdateRaceControls()
-        Dim circuit = direct.Checked AndAlso String.Equals(TryCast(route.SelectedItem, EventCatalog.EventRoute)?.TrackType, "circuit", StringComparison.Ordinal)
+        Dim circuit = direct.Checked AndAlso If(TryCast(route.SelectedItem, EventCatalog.EventRoute)?.IsCircuitRace, False)
         laps.Enabled = circuit : opponents.Enabled = circuit
         conditions.Enabled = direct.Checked AndAlso conditions.Items.Count > 1
         rivalCars.Enabled = circuit AndAlso opponents.Value > 0
@@ -296,14 +296,14 @@ Public NotInheritable Class DirectPracticePicker
     Private Sub UpdateSummary()
         Dim chosenRoute = TryCast(route.SelectedItem, EventCatalog.EventRoute)
         Dim chosenCar = TryCast(car.SelectedItem, EventCatalog.EventCar)
-        Dim circuit = chosenRoute IsNot Nothing AndAlso chosenRoute.TrackType = "circuit"
+        Dim circuit = chosenRoute IsNot Nothing AndAlso chosenRoute.IsCircuitRace
         Dim rivals = If(circuit, opponents.Value, 0)
         Dim weather = TryCast(conditions.SelectedItem, EventCatalog.EventCondition)
         summary.Text = If(Not direct.Checked, "Launch and Launch VR open DiRT 3's own menus.",
                           If(chosenRoute Is Nothing OrElse chosenCar Is Nothing, "Choose a route and a car (adjust the search if no car is listed).",
                              "Direct practice: " & CurrentDisciplineName() & " · " & chosenRoute.ToString() & If(weather IsNot Nothing AndAlso Not weather.IsDefault, " · " & weather.ToString(), "") & If(circuit, " · " & laps.Value & If(laps.Value = 1, " lap", " laps"), "") &
                              If(rivals > 0, " · " & rivals & If(rivals = 1, " opponent", " opponents") & " (" & {"same class", "mixed cars", "your car's model"}(Math.Max(0, rivalCars.SelectedIndex)) & If(DifficultyLevel >= 0, ", AI level " & DifficultyLevel, "") & ")", "") &
-                             " · " & chosenCar.Name & ". " & If(rivals > 0, "", "No opponents. ") & If(AfterFinish = "menus", "After the finish DiRT 3 returns to its menus.", "DiRT 3 closes by itself after the finish.")))
+                             " · " & chosenCar.Name & ". " & If(rivals > 0, "", "No opponents. ") & If(chosenRoute.RaceType = "joyride", "Joyride has no finish: press Esc and choose Retire to end it.", If(AfterFinish = "menus", "After the finish DiRT 3 returns to its menus.", "DiRT 3 closes by itself after the finish."))))
     End Sub
 
     Private Function CurrentDisciplineName() As String

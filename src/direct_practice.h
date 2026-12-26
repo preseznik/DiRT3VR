@@ -281,8 +281,42 @@ inline bool ParseConditions(const char* text,unsigned& weather,unsigned& lightin
 // One Present's worth: the original code goes back once the benchmark flag is off.
 inline bool RestoreConditions(bool applied,uint8_t benchmarkActive) { return applied && benchmarkActive==0; }
 
+// Race type (#44edb8f3, docs/research/direct-launch.md): the race setup (0x608f90) accepts only rally,
+// trailblazer, rallycross and Land Rush in a benchmark start. For any other event type it swaps in Finland
+// rally route 0, and the race type it passes on is only ever 0 (standard) or 1 (staggered). For a gymkhana or
+// joyride route the first change keeps the requested route, and the second passes the requested race type
+// (the game's own enum, names at 0xeb5170) with no lap count, as the game does for both
+// (race_type.force_infinite_laps). Only a benchmark start runs that code; Tick still puts the original back
+// once the benchmark flag is off, so DiRT 3's own graphics benchmark isn't affected after a return to the menus.
+inline constexpr unsigned raceTypeGymkhana=3,raceTypeJoyride=7;
+inline constexpr uintptr_t eventTypeRva=0x2091a4;
+inline constexpr uint8_t eventTypeOriginal[]{0x0f,0x84,0xb3,0x00,0x00,0x00}; // je 0x60925d: Land Rush, the last accepted type
+inline constexpr uint8_t eventTypeAny[]{0xe9,0xb4,0x00,0x00,0x00,0x90};      // jmp 0x60925d; nop
+inline constexpr uintptr_t raceTypeRva=0x209287;
+// xor eax,eax; xor ecx,ecx; cmp [ebp-1],cl (staggered_start); mov [ebp-8],ecx; setne al; mov [ebp-0x20],eax (race type)
+inline constexpr uint8_t raceTypeOriginal[]{0x33,0xc0,0x33,0xc9,0x38,0x4d,0xff,0x89,0x4d,0xf8,0x0f,0x95,0xc0,0x89,0x45,0xe0};
+inline bool RaceTypeSitesMatch(const uint8_t* image) {
+    return std::memcmp(image+eventTypeRva,eventTypeOriginal,sizeof(eventTypeOriginal))==0 &&
+           std::memcmp(image+raceTypeRva,raceTypeOriginal,sizeof(raceTypeOriginal))==0;
+}
+inline bool RaceTypeCode(unsigned type,uint8_t (&bytes)[16]) {
+    if(type!=raceTypeGymkhana && type!=raceTypeJoyride) return false;
+    // xor ecx,ecx; mov [ebp-8],ecx; mov [ebp-0x24],ecx (laps); push type; pop eax; mov [ebp-0x20],eax; nop; nop
+    const uint8_t code[16]{0x33,0xc9,0x89,0x4d,0xf8,0x89,0x4d,0xdc,0x6a,uint8_t(type),0x58,0x89,0x45,0xe0,0x90,0x90};
+    std::memcpy(bytes,code,sizeof(code));
+    return true;
+}
+// "3" (gymkhana) or "7" (joyride); anything else is no request (0).
+inline unsigned ParseRaceType(const char* text) {
+    if(!text || std::strlen(text)!=1) return 0;
+    const unsigned type=unsigned(text[0])-unsigned('0');
+    return type==raceTypeGymkhana || type==raceTypeJoyride ? type : 0;
+}
+
 bool Requested();
 bool ReturnRequested();
+// DIRT3VR_DIRECT_RACE_TYPE: 3 gymkhana, 7 joyride; 0 when unset or invalid.
+unsigned RequestedRaceType();
 // DIRT3VR_DIRECT_CONDITIONS="W,L": true and the values when a valid request is set.
 bool RequestedConditions(unsigned& weather,unsigned& lighting);
 // DIRT3VR_DIRECT_DEVICES: true when it holds a valid list.

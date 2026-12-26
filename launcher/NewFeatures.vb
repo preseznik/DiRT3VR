@@ -22,7 +22,8 @@ Public NotInheritable Class NewFeatures
         {"LauncherView", "0.1.27"}, {"DesktopDepthBlur", "0.1.28"}, {"VrDepthBlur", "0.1.28"}, {"DirectConditions", "0.1.29"},
         {"DrivingControls", "0.1.31"}, {"RumbleStrength", "0.1.33"}, {"RumbleEngine", "0.1.33"}, {"RumbleBraking", "0.1.33"},
         {"HudSize", "0.1.35"}, {"HudUp", "0.1.35"}, {"HudRight", "0.1.35"},
-        {"CockpitWheel", "0.1.35"}, {"CockpitWheelRotation", "0.1.35"}}
+        {"CockpitWheel", "0.1.35"}, {"CockpitWheelRotation", "0.1.35"},
+        {"DirectDiscipline", "0.1.36"}}
     Private Shared ReadOnly marked As New ConditionalWeakTable(Of Control, Object)
 
     Private Sub New()

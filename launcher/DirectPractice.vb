@@ -31,16 +31,16 @@ Public NotInheritable Class DirectPractice
     Private Sub New()
     End Sub
 
-    ' Laps the renderer sets for the benchmark start (DIRT3VR_DIRECT_LAPS); 0 for point-to-point stages.
+    ' Laps the renderer sets for the benchmark start (DIRT3VR_DIRECT_LAPS); 0 for point-to-point stages and gymkhana.
     Public Shared Function Laps(settings As LauncherSettings) As Integer
         Dim route = EventCatalog.Current.FindRoute(settings.DirectRoute)
-        Return If(route IsNot Nothing AndAlso route.TrackType = "circuit", Math.Clamp(settings.DirectLaps, 1, 5), 0)
+        Return If(route IsNot Nothing AndAlso route.IsCircuitRace, Math.Clamp(settings.DirectLaps, 1, 5), 0)
     End Function
 
-    ' AI opponents for the benchmark start: circuits only for now; 0 for point-to-point stages.
+    ' AI opponents for the benchmark start: circuits only for now; 0 for point-to-point stages and gymkhana.
     Public Shared Function Opponents(settings As LauncherSettings) As Integer
         Dim route = EventCatalog.Current.FindRoute(settings.DirectRoute)
-        Return If(route IsNot Nothing AndAlso route.TrackType = "circuit", Math.Clamp(settings.DirectOpponents, 0, MaxOpponents), 0)
+        Return If(route IsNot Nothing AndAlso route.IsCircuitRace, Math.Clamp(settings.DirectOpponents, 0, MaxOpponents), 0)
     End Function
 
     ' Which cars the opponents drive, as (car code, count) in catalog order. They are spread evenly over
@@ -84,6 +84,8 @@ Public NotInheritable Class DirectPractice
         If chosen <> "" Then start.Environment("DIRT3VR_DIRECT_ASSISTS") = chosen
         Dim weather = Conditions(settings)
         If weather <> "" Then start.Environment("DIRT3VR_DIRECT_CONDITIONS") = weather
+        Dim race = RaceType(settings)
+        If race <> "" Then start.Environment("DIRT3VR_DIRECT_RACE_TYPE") = race
         start.ArgumentList.Add("-benchmark") : start.ArgumentList.Add(FileName)
     End Sub
 
@@ -99,6 +101,16 @@ Public NotInheritable Class DirectPractice
         Dim gearbox = Array.IndexOf(GearboxChoices, settings.DirectGearbox)
         If gearbox > 0 Then pairs.Add("transmission_type=" & Number(gearbox))
         Return String.Join(",", pairs)
+    End Function
+
+    ' Race types (#44edb8f3, docs/research/direct-launch.md): the game's own numbers for the ones a benchmark start
+    ' doesn't know. Without the renderer's DIRT3VR_DIRECT_RACE_TYPE DiRT 3 would start a Finland rally instead.
+    Public Shared ReadOnly RaceTypeValues As IReadOnlyDictionary(Of String, Integer) = New Dictionary(Of String, Integer) From {{"gymkhana", 3}, {"joyride", 7}}
+
+    ' The chosen route's DIRT3VR_DIRECT_RACE_TYPE; "" when DiRT 3 picks the race type itself.
+    Public Shared Function RaceType(settings As LauncherSettings) As String
+        Dim route = EventCatalog.Current.FindRoute(settings.DirectRoute)
+        Return If(route Is Nothing OrElse route.RaceType = "", "", Number(RaceTypeValues(route.RaceType)))
     End Function
 
     ' Conditions (#0e2b82ba, docs/research/conditions.md): the renderer's values for DiRT 3's weather and
@@ -169,7 +181,7 @@ Public NotInheritable Class DirectPractice
         Dim player = cars(0).Attribute("name").Value
         Dim field = cars.Skip(1).Select(Function(car, index) (car.Attribute("name").Value, counts(index + 1))).Prepend((player, counts(0) - 1)).Where(Function(entry) entry.Item2 > 0).
                         Select(Function(entry) (Code:=entry.Item1, Count:=entry.Item2)).ToArray()
-        If counts.Any(Function(value) value < 1) OrElse counts.Sum() > MaxCars OrElse (counts.Sum() > 1 AndAlso route.TrackType <> "circuit") OrElse
+        If counts.Any(Function(value) value < 1) OrElse counts.Sum() > MaxCars OrElse (counts.Sum() > 1 AndAlso Not route.IsCircuitRace) OrElse
            cars.Skip(1).Any(Function(car) car.Attribute("name").Value = player) Then Throw New IOException("The direct practice configuration has an unsupported field of cars.")
         Dim expected = Build(route, player, field)
         If Not expected.SequenceEqual(data) Then Throw New IOException("Prepared session data does not match its approved transformation: direct practice configuration.")

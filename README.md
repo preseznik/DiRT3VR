@@ -59,7 +59,8 @@ builds; **Return to stable…** goes back.
 - **Launch** starts DiRT 3 with its own menus.
 - **Launcher → Launch mode → Direct practice** starts straight on a route with
   your car, with laps and up to 7 AI opponents on circuits and your choice of
-  assists. After the finish DiRT 3 closes or returns to its menus.
+  assists. Gymkhana is there too, with free driving at Battersea. After the
+  finish DiRT 3 closes or returns to its menus.
 - **Controls → Driving controls** binds your wheel, pedals, shifter or
   controller for direct practice: a binding wizard, an Xbox preset,
   **Wheel rotation…**, the **Gearbox**, and **Drives with** to pick the device

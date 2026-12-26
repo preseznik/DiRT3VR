@@ -3,7 +3,7 @@
   "game": "DiRT 3 Complete Edition (Steam)",
   "sourceDatabaseSha256": "e65d588dad9676228e311daab1e9d5a926722e06e421a7b7ce07ee5c308ae5fa",
   "sourceLanguageSha256": "4d710a9fa54230693072ab08522a5382eb022272d0ef90cf3a3a6b8dfb1bdc4f",
-  "note": "Disciplines the game marks valid_for_benchmark; routes and cars whose folders are installed. Read-only extract; regenerate with tools/event-catalog.",
+  "note": "Disciplines the game marks valid_for_benchmark, and gymkhana with Battersea's joyride layouts (raceType, #44edb8f3); routes and cars whose folders are installed. Read-only extract; regenerate with tools/event-catalog.",
   "disciplines": [
     {
       "id": "rally",
@@ -37,6 +37,15 @@
       ]
     },
     {
+      "id": "gymkhana",
+      "name": "GYMKHANA",
+      "trackType": "circuit",
+      "staggeredStart": false,
+      "laps": [
+        1
+      ]
+    },
+    {
       "id": "landrush",
       "name": "LANDRUSH",
       "trackType": "circuit",
@@ -54,6 +63,7 @@
     {
       "id": 248,
       "discipline": "rallycross",
+      "raceType": "",
       "country": "usa",
       "track": "aspen",
       "route": "route_0",
@@ -83,6 +93,7 @@
     {
       "id": 249,
       "discipline": "rallycross",
+      "raceType": "",
       "country": "usa",
       "track": "aspen",
       "route": "route_1",
@@ -112,6 +123,7 @@
     {
       "id": 250,
       "discipline": "rallycross",
+      "raceType": "",
       "country": "usa",
       "track": "aspen",
       "route": "route_2",
@@ -141,6 +153,7 @@
     {
       "id": 251,
       "discipline": "rallycross",
+      "raceType": "",
       "country": "usa",
       "track": "aspen",
       "route": "route_3",
@@ -170,6 +183,7 @@
     {
       "id": 252,
       "discipline": "rallycross",
+      "raceType": "",
       "country": "usa",
       "track": "la_coliseum",
       "route": "route_0",
@@ -192,6 +206,7 @@
     {
       "id": 253,
       "discipline": "rallycross",
+      "raceType": "",
       "country": "usa",
       "track": "la_coliseum",
       "route": "route_1",
@@ -214,6 +229,7 @@
     {
       "id": 254,
       "discipline": "rallycross",
+      "raceType": "",
       "country": "usa",
       "track": "la_coliseum",
       "route": "route_2",
@@ -243,6 +259,7 @@
     {
       "id": 255,
       "discipline": "rallycross",
+      "raceType": "",
       "country": "usa",
       "track": "la_coliseum",
       "route": "route_3",
@@ -272,6 +289,7 @@
     {
       "id": 257,
       "discipline": "rallycross",
+      "raceType": "",
       "country": "monaco",
       "track": "monaco",
       "route": "route_0",
@@ -294,6 +312,7 @@
     {
       "id": 258,
       "discipline": "rallycross",
+      "raceType": "",
       "country": "monaco",
       "track": "monaco",
       "route": "route_1",
@@ -316,6 +335,7 @@
     {
       "id": 259,
       "discipline": "rallycross",
+      "raceType": "",
       "country": "monaco",
       "track": "monaco",
       "route": "route_2",
@@ -345,6 +365,7 @@
     {
       "id": 260,
       "discipline": "rallycross",
+      "raceType": "",
       "country": "monaco",
       "track": "monaco",
       "route": "route_3",
@@ -374,6 +395,7 @@
     {
       "id": 303,
       "discipline": "rallycross",
+      "raceType": "",
       "country": "japan",
       "track": "shibuya",
       "route": "route_0",
@@ -396,6 +418,7 @@
     {
       "id": 304,
       "discipline": "rallycross",
+      "raceType": "",
       "country": "japan",
       "track": "shibuya",
       "route": "route_1",
@@ -418,6 +441,7 @@
     {
       "id": 305,
       "discipline": "rallycross",
+      "raceType": "",
       "country": "japan",
       "track": "shibuya",
       "route": "route_6",
@@ -440,6 +464,7 @@
     {
       "id": 306,
       "discipline": "rallycross",
+      "raceType": "",
       "country": "japan",
       "track": "shibuya",
       "route": "route_7",
@@ -462,6 +487,7 @@
     {
       "id": 261,
       "discipline": "rallycross",
+      "raceType": "",
       "country": "usa",
       "track": "smelter",
       "route": "route_0",
@@ -484,6 +510,7 @@
     {
       "id": 262,
       "discipline": "rallycross",
+      "raceType": "",
       "country": "usa",
       "track": "smelter",
       "route": "route_1",
@@ -506,6 +533,7 @@
     {
       "id": 263,
       "discipline": "rallycross",
+      "raceType": "",
       "country": "usa",
       "track": "smelter",
       "route": "route_2",
@@ -535,6 +563,7 @@
     {
       "id": 264,
       "discipline": "rallycross",
+      "raceType": "",
       "country": "usa",
       "track": "smelter",
       "route": "route_3",
@@ -564,6 +593,7 @@
     {
       "id": 232,
       "discipline": "trailblazer",
+      "raceType": "",
       "country": "finland",
       "track": "finland_trail",
       "route": "route_0",
@@ -614,6 +644,7 @@
     {
       "id": 233,
       "discipline": "trailblazer",
+      "raceType": "",
       "country": "finland",
       "track": "finland_trail",
       "route": "route_1",
@@ -664,6 +695,7 @@
     {
       "id": 234,
       "discipline": "trailblazer",
+      "raceType": "",
       "country": "finland",
       "track": "finland_trail",
       "route": "route_2",
@@ -714,6 +746,7 @@
     {
       "id": 236,
       "discipline": "trailblazer",
+      "raceType": "",
       "country": "kenya",
       "track": "kenya_trail",
       "route": "route_0",
@@ -750,6 +783,7 @@
     {
       "id": 237,
       "discipline": "trailblazer",
+      "raceType": "",
       "country": "kenya",
       "track": "kenya_trail",
       "route": "route_1",
@@ -786,6 +820,7 @@
     {
       "id": 238,
       "discipline": "trailblazer",
+      "raceType": "",
       "country": "kenya",
       "track": "kenya_trail",
       "route": "route_2",
@@ -822,6 +857,7 @@
     {
       "id": 240,
       "discipline": "trailblazer",
+      "raceType": "",
       "country": "usa",
       "track": "michigan_trail",
       "route": "route_0",
@@ -872,6 +908,7 @@
     {
       "id": 242,
       "discipline": "trailblazer",
+      "raceType": "",
       "country": "usa",
       "track": "michigan_trail",
       "route": "route_1",
@@ -922,6 +959,7 @@
     {
       "id": 243,
       "discipline": "trailblazer",
+      "raceType": "",
       "country": "usa",
       "track": "michigan_trail",
       "route": "route_2",
@@ -972,6 +1010,7 @@
     {
       "id": 244,
       "discipline": "trailblazer",
+      "raceType": "",
       "country": "norway",
       "track": "norway_trail",
       "route": "route_0",
@@ -1015,6 +1054,7 @@
     {
       "id": 245,
       "discipline": "trailblazer",
+      "raceType": "",
       "country": "norway",
       "track": "norway_trail",
       "route": "route_1",
@@ -1058,6 +1098,7 @@
     {
       "id": 246,
       "discipline": "trailblazer",
+      "raceType": "",
       "country": "norway",
       "track": "norway_trail",
       "route": "route_2",
@@ -1101,6 +1142,7 @@
     {
       "id": 269,
       "discipline": "landrush",
+      "raceType": "",
       "country": "usa",
       "track": "aspen",
       "route": "route_6",
@@ -1137,6 +1179,7 @@
     {
       "id": 270,
       "discipline": "landrush",
+      "raceType": "",
       "country": "usa",
       "track": "aspen",
       "route": "route_7",
@@ -1173,6 +1216,7 @@
     {
       "id": 271,
       "discipline": "landrush",
+      "raceType": "",
       "country": "usa",
       "track": "aspen",
       "route": "route_8",
@@ -1195,6 +1239,7 @@
     {
       "id": 272,
       "discipline": "landrush",
+      "raceType": "",
       "country": "usa",
       "track": "aspen",
       "route": "route_9",
@@ -1217,6 +1262,7 @@
     {
       "id": 273,
       "discipline": "landrush",
+      "raceType": "",
       "country": "usa",
       "track": "smelter",
       "route": "route_6",
@@ -1239,6 +1285,7 @@
     {
       "id": 274,
       "discipline": "landrush",
+      "raceType": "",
       "country": "usa",
       "track": "smelter",
       "route": "route_7",
@@ -1261,6 +1308,7 @@
     {
       "id": 275,
       "discipline": "landrush",
+      "raceType": "",
       "country": "usa",
       "track": "smelter",
       "route": "route_8",
@@ -1297,6 +1345,7 @@
     {
       "id": 276,
       "discipline": "landrush",
+      "raceType": "",
       "country": "usa",
       "track": "smelter",
       "route": "route_9",
@@ -1333,6 +1382,7 @@
     {
       "id": 191,
       "discipline": "rally",
+      "raceType": "",
       "country": "finland",
       "track": "finland_rally",
       "route": "route_0",
@@ -1383,6 +1433,7 @@
     {
       "id": 192,
       "discipline": "rally",
+      "raceType": "",
       "country": "finland",
       "track": "finland_rally",
       "route": "route_1",
@@ -1433,6 +1484,7 @@
     {
       "id": 194,
       "discipline": "rally",
+      "raceType": "",
       "country": "finland",
       "track": "finland_rally",
       "route": "route_2",
@@ -1483,6 +1535,7 @@
     {
       "id": 195,
       "discipline": "rally",
+      "raceType": "",
       "country": "finland",
       "track": "finland_rally",
       "route": "route_3",
@@ -1533,6 +1586,7 @@
     {
       "id": 196,
       "discipline": "rally",
+      "raceType": "",
       "country": "finland",
       "track": "finland_rally",
       "route": "route_4",
@@ -1583,6 +1637,7 @@
     {
       "id": 197,
       "discipline": "rally",
+      "raceType": "",
       "country": "finland",
       "track": "finland_rally",
       "route": "route_5",
@@ -1633,6 +1688,7 @@
     {
       "id": 198,
       "discipline": "rally",
+      "raceType": "",
       "country": "finland",
       "track": "finland_rally",
       "route": "route_6",
@@ -1683,6 +1739,7 @@
     {
       "id": 199,
       "discipline": "rally",
+      "raceType": "",
       "country": "finland",
       "track": "finland_rally",
       "route": "route_7",
@@ -1733,6 +1790,7 @@
     {
       "id": 200,
       "discipline": "rally",
+      "raceType": "",
       "country": "kenya",
       "track": "kenya_rally",
       "route": "route_0",
@@ -1769,6 +1827,7 @@
     {
       "id": 201,
       "discipline": "rally",
+      "raceType": "",
       "country": "kenya",
       "track": "kenya_rally",
       "route": "route_1",
@@ -1805,6 +1864,7 @@
     {
       "id": 202,
       "discipline": "rally",
+      "raceType": "",
       "country": "kenya",
       "track": "kenya_rally",
       "route": "route_2",
@@ -1841,6 +1901,7 @@
     {
       "id": 203,
       "discipline": "rally",
+      "raceType": "",
       "country": "kenya",
       "track": "kenya_rally",
       "route": "route_3",
@@ -1877,6 +1938,7 @@
     {
       "id": 204,
       "discipline": "rally",
+      "raceType": "",
       "country": "kenya",
       "track": "kenya_rally",
       "route": "route_4",
@@ -1913,6 +1975,7 @@
     {
       "id": 205,
       "discipline": "rally",
+      "raceType": "",
       "country": "kenya",
       "track": "kenya_rally",
       "route": "route_5",
@@ -1949,6 +2012,7 @@
     {
       "id": 206,
       "discipline": "rally",
+      "raceType": "",
       "country": "kenya",
       "track": "kenya_rally",
       "route": "route_6",
@@ -1985,6 +2049,7 @@
     {
       "id": 207,
       "discipline": "rally",
+      "raceType": "",
       "country": "kenya",
       "track": "kenya_rally",
       "route": "route_7",
@@ -2021,6 +2086,7 @@
     {
       "id": 216,
       "discipline": "rally",
+      "raceType": "",
       "country": "usa",
       "track": "michigan_rally",
       "route": "route_0",
@@ -2071,6 +2137,7 @@
     {
       "id": 217,
       "discipline": "rally",
+      "raceType": "",
       "country": "usa",
       "track": "michigan_rally",
       "route": "route_1",
@@ -2121,6 +2188,7 @@
     {
       "id": 218,
       "discipline": "rally",
+      "raceType": "",
       "country": "usa",
       "track": "michigan_rally",
       "route": "route_2",
@@ -2171,6 +2239,7 @@
     {
       "id": 219,
       "discipline": "rally",
+      "raceType": "",
       "country": "usa",
       "track": "michigan_rally",
       "route": "route_3",
@@ -2221,6 +2290,7 @@
     {
       "id": 220,
       "discipline": "rally",
+      "raceType": "",
       "country": "usa",
       "track": "michigan_rally",
       "route": "route_4",
@@ -2271,6 +2341,7 @@
     {
       "id": 221,
       "discipline": "rally",
+      "raceType": "",
       "country": "usa",
       "track": "michigan_rally",
       "route": "route_5",
@@ -2321,6 +2392,7 @@
     {
       "id": 222,
       "discipline": "rally",
+      "raceType": "",
       "country": "usa",
       "track": "michigan_rally",
       "route": "route_6",
@@ -2371,6 +2443,7 @@
     {
       "id": 223,
       "discipline": "rally",
+      "raceType": "",
       "country": "usa",
       "track": "michigan_rally",
       "route": "route_7",
@@ -2421,6 +2494,7 @@
     {
       "id": 224,
       "discipline": "rally",
+      "raceType": "",
       "country": "france",
       "track": "monte_carlo_rally",
       "route": "route_0",
@@ -2457,6 +2531,7 @@
     {
       "id": 225,
       "discipline": "rally",
+      "raceType": "",
       "country": "france",
       "track": "monte_carlo_rally",
       "route": "route_1",
@@ -2493,6 +2568,7 @@
     {
       "id": 226,
       "discipline": "rally",
+      "raceType": "",
       "country": "france",
       "track": "monte_carlo_rally",
       "route": "route_2",
@@ -2529,6 +2605,7 @@
     {
       "id": 227,
       "discipline": "rally",
+      "raceType": "",
       "country": "france",
       "track": "monte_carlo_rally",
       "route": "route_3",
@@ -2565,6 +2642,7 @@
     {
       "id": 228,
       "discipline": "rally",
+      "raceType": "",
       "country": "france",
       "track": "monte_carlo_rally",
       "route": "route_4",
@@ -2601,6 +2679,7 @@
     {
       "id": 229,
       "discipline": "rally",
+      "raceType": "",
       "country": "france",
       "track": "monte_carlo_rally",
       "route": "route_5",
@@ -2637,6 +2716,7 @@
     {
       "id": 230,
       "discipline": "rally",
+      "raceType": "",
       "country": "france",
       "track": "monte_carlo_rally",
       "route": "route_6",
@@ -2673,6 +2753,7 @@
     {
       "id": 231,
       "discipline": "rally",
+      "raceType": "",
       "country": "france",
       "track": "monte_carlo_rally",
       "route": "route_7",
@@ -2709,6 +2790,7 @@
     {
       "id": 208,
       "discipline": "rally",
+      "raceType": "",
       "country": "norway",
       "track": "norway_rally",
       "route": "route_0",
@@ -2752,6 +2834,7 @@
     {
       "id": 209,
       "discipline": "rally",
+      "raceType": "",
       "country": "norway",
       "track": "norway_rally",
       "route": "route_1",
@@ -2795,6 +2878,7 @@
     {
       "id": 210,
       "discipline": "rally",
+      "raceType": "",
       "country": "norway",
       "track": "norway_rally",
       "route": "route_2",
@@ -2838,6 +2922,7 @@
     {
       "id": 211,
       "discipline": "rally",
+      "raceType": "",
       "country": "norway",
       "track": "norway_rally",
       "route": "route_3",
@@ -2881,10 +2966,11 @@
     {
       "id": 212,
       "discipline": "rally",
+      "raceType": "",
       "country": "norway",
       "track": "norway_rally",
       "route": "route_4",
-      "name": "HAMAR DESCENT ",
+      "name": "HAMAR DESCENT",
       "trackName": "NORWAY RALLY",
       "locationName": "NORWAY",
       "trackType": "point_to_point",
@@ -2924,6 +3010,7 @@
     {
       "id": 213,
       "discipline": "rally",
+      "raceType": "",
       "country": "norway",
       "track": "norway_rally",
       "route": "route_5",
@@ -2967,6 +3054,7 @@
     {
       "id": 214,
       "discipline": "rally",
+      "raceType": "",
       "country": "norway",
       "track": "norway_rally",
       "route": "route_6",
@@ -3010,6 +3098,7 @@
     {
       "id": 215,
       "discipline": "rally",
+      "raceType": "",
       "country": "norway",
       "track": "norway_rally",
       "route": "route_7",
@@ -3045,6 +3134,259 @@
           "id": 119,
           "name": "MORNING, SUN",
           "weather": "snowy",
+          "lighting": "day",
+          "isDefault": true
+        }
+      ]
+    },
+    {
+      "id": 285,
+      "discipline": "gymkhana",
+      "raceType": "gymkhana",
+      "country": "usa",
+      "track": "la_coliseum",
+      "route": "route_6",
+      "name": "MEMORIAL PARK",
+      "trackName": "LA COLISEUM GYM",
+      "locationName": "L.A. COLISEUM",
+      "trackType": "circuit",
+      "lengthMetres": 0,
+      "reverseOf": 0,
+      "conditions": [
+        {
+          "id": 254,
+          "name": "MORNING, SUN",
+          "weather": "dry",
+          "lighting": "day",
+          "isDefault": true
+        }
+      ]
+    },
+    {
+      "id": 286,
+      "discipline": "gymkhana",
+      "raceType": "gymkhana",
+      "country": "usa",
+      "track": "la_coliseum",
+      "route": "route_7",
+      "name": "COLISEUM AIR",
+      "trackName": "LA COLISEUM GYM",
+      "locationName": "L.A. COLISEUM",
+      "trackType": "circuit",
+      "lengthMetres": 0,
+      "reverseOf": 0,
+      "conditions": [
+        {
+          "id": 255,
+          "name": "EVENING, SUN",
+          "weather": "dry",
+          "lighting": "day_alt",
+          "isDefault": true
+        }
+      ]
+    },
+    {
+      "id": 287,
+      "discipline": "gymkhana",
+      "raceType": "gymkhana",
+      "country": "usa",
+      "track": "la_coliseum",
+      "route": "route_8",
+      "name": "OLYMPIC FIELD",
+      "trackName": "LA COLISEUM GYM",
+      "locationName": "L.A. COLISEUM",
+      "trackType": "circuit",
+      "lengthMetres": 0,
+      "reverseOf": 0,
+      "conditions": [
+        {
+          "id": 256,
+          "name": "EVENING, SUN",
+          "weather": "dry",
+          "lighting": "day_alt",
+          "isDefault": true
+        }
+      ]
+    },
+    {
+      "id": 288,
+      "discipline": "gymkhana",
+      "raceType": "gymkhana",
+      "country": "usa",
+      "track": "la_coliseum",
+      "route": "route_9",
+      "name": "EXPOSITION PLAZA",
+      "trackName": "LA COLISEUM GYM",
+      "locationName": "L.A. COLISEUM",
+      "trackType": "circuit",
+      "lengthMetres": 0,
+      "reverseOf": 0,
+      "conditions": [
+        {
+          "id": 257,
+          "name": "MORNING, SUN",
+          "weather": "dry",
+          "lighting": "day",
+          "isDefault": true
+        }
+      ]
+    },
+    {
+      "id": 289,
+      "discipline": "gymkhana",
+      "raceType": "gymkhana",
+      "country": "monaco",
+      "track": "monaco",
+      "route": "route_6",
+      "name": "BOULEVARD ALBERT",
+      "trackName": "MONACO GYM",
+      "locationName": "MONACO",
+      "trackType": "circuit",
+      "lengthMetres": 0,
+      "reverseOf": 0,
+      "conditions": [
+        {
+          "id": 258,
+          "name": "MORNING, SUN",
+          "weather": "dry",
+          "lighting": "day",
+          "isDefault": true
+        }
+      ]
+    },
+    {
+      "id": 290,
+      "discipline": "gymkhana",
+      "raceType": "gymkhana",
+      "country": "monaco",
+      "track": "monaco",
+      "route": "route_7",
+      "name": "PORT HERCULE",
+      "trackName": "MONACO GYM",
+      "locationName": "MONACO",
+      "trackType": "circuit",
+      "lengthMetres": 0,
+      "reverseOf": 0,
+      "conditions": [
+        {
+          "id": 259,
+          "name": "EVENING, SUN",
+          "weather": "dry",
+          "lighting": "day_alt",
+          "isDefault": true
+        }
+      ]
+    },
+    {
+      "id": 291,
+      "discipline": "gymkhana",
+      "raceType": "gymkhana",
+      "country": "monaco",
+      "track": "monaco",
+      "route": "route_8",
+      "name": "PALACE SQUARE",
+      "trackName": "MONACO GYM",
+      "locationName": "MONACO",
+      "trackType": "circuit",
+      "lengthMetres": 0,
+      "reverseOf": 0,
+      "conditions": [
+        {
+          "id": 260,
+          "name": "EVENING, SUN",
+          "weather": "dry",
+          "lighting": "day_alt",
+          "isDefault": true
+        }
+      ]
+    },
+    {
+      "id": 292,
+      "discipline": "gymkhana",
+      "raceType": "gymkhana",
+      "country": "monaco",
+      "track": "monaco",
+      "route": "route_9",
+      "name": "HARBOUR VIEW",
+      "trackName": "MONACO GYM",
+      "locationName": "MONACO",
+      "trackType": "circuit",
+      "lengthMetres": 0,
+      "reverseOf": 0,
+      "conditions": [
+        {
+          "id": 261,
+          "name": "MORNING, SUN",
+          "weather": "dry",
+          "lighting": "day",
+          "isDefault": true
+        }
+      ]
+    },
+    {
+      "id": 193,
+      "discipline": "gymkhana",
+      "raceType": "joyride",
+      "country": "uk",
+      "track": "battersea",
+      "route": "route_0",
+      "name": "ALL AREAS",
+      "trackName": "DC COMPOUND",
+      "locationName": "DC COMPOUND",
+      "trackType": "point_to_point",
+      "lengthMetres": 0,
+      "reverseOf": 0,
+      "conditions": [
+        {
+          "id": 262,
+          "name": "MORNING, SUN",
+          "weather": "dry",
+          "lighting": "day",
+          "isDefault": true
+        }
+      ]
+    },
+    {
+      "id": 294,
+      "discipline": "gymkhana",
+      "raceType": "joyride",
+      "country": "uk",
+      "track": "battersea",
+      "route": "route_1",
+      "name": "PARKING LOT",
+      "trackName": "DC COMPOUND",
+      "locationName": "DC COMPOUND",
+      "trackType": "point_to_point",
+      "lengthMetres": 0,
+      "reverseOf": 0,
+      "conditions": [
+        {
+          "id": 263,
+          "name": "MORNING, SUN",
+          "weather": "dry",
+          "lighting": "day",
+          "isDefault": true
+        }
+      ]
+    },
+    {
+      "id": 298,
+      "discipline": "gymkhana",
+      "raceType": "joyride",
+      "country": "uk",
+      "track": "battersea",
+      "route": "route_5",
+      "name": "PARKING LOT + DEPOT",
+      "trackName": "DC COMPOUND",
+      "locationName": "DC COMPOUND",
+      "trackType": "point_to_point",
+      "lengthMetres": 0,
+      "reverseOf": 0,
+      "conditions": [
+        {
+          "id": 267,
+          "name": "MORNING, SUN",
+          "weather": "dry",
           "lighting": "day",
           "isDefault": true
         }
@@ -3436,6 +3778,55 @@
       "discipline": "rally",
       "vehicleClass": "open_rally",
       "vehicleClassName": "OPEN"
+    },
+    {
+      "code": "igk",
+      "name": "SUBARU IMPREZA WRX STI GD GYMKHANA",
+      "discipline": "gymkhana",
+      "vehicleClass": "gymkhana",
+      "vehicleClassName": "GYMKHANA"
+    },
+    {
+      "code": "gym",
+      "name": "SUBARU IMPREZA WRX STI GR GYMKHANA",
+      "discipline": "gymkhana",
+      "vehicleClass": "gymkhana",
+      "vehicleClassName": "GYMKHANA"
+    },
+    {
+      "code": "fgk",
+      "name": "FORD FIESTA GYMKHANA 3",
+      "discipline": "gymkhana",
+      "vehicleClass": "gymkhana",
+      "vehicleClassName": "GYMKHANA"
+    },
+    {
+      "code": "mgk",
+      "name": "MITSUBISHI LANCER EVO X JUN",
+      "discipline": "gymkhana",
+      "vehicleClass": "gymkhana",
+      "vehicleClassName": "GYMKHANA"
+    },
+    {
+      "code": "stc",
+      "name": "SCION tC",
+      "discipline": "gymkhana",
+      "vehicleClass": "gymkhana",
+      "vehicleClassName": "GYMKHANA"
+    },
+    {
+      "code": "sky",
+      "name": "SATURN SKY",
+      "discipline": "gymkhana",
+      "vehicleClass": "gymkhana",
+      "vehicleClassName": "GYMKHANA"
+    },
+    {
+      "code": "mck",
+      "name": "MINI COOPER S GYMKHANA",
+      "discipline": "gymkhana",
+      "vehicleClass": "gymkhana",
+      "vehicleClassName": "GYMKHANA"
     }
   ]
 }

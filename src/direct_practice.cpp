@@ -17,6 +17,8 @@ std::atomic<bool> installed{};
 std::atomic<bool> returnInstalled{};
 std::atomic<bool> conditionsInstalled{};
 uint8_t conditionsCode[6]{};
+std::atomic<bool> raceTypeInstalled{};
+uint8_t raceTypeCode[16]{};
 
 // Writes size bytes over original code. A failed write must not leave a partial behaviour
 // change behind, so any failure puts the original bytes back.
@@ -46,6 +48,12 @@ bool RequestedConditions(unsigned& weather,unsigned& lighting) {
     return length>0 && length<sizeof(text) && ParseConditions(text,weather,lighting);
 }
 
+unsigned RequestedRaceType() {
+    char text[4]{};
+    const auto length=GetEnvironmentVariableA("DIRT3VR_DIRECT_RACE_TYPE",text,sizeof(text));
+    return length>0 && length<sizeof(text) ? ParseRaceType(text) : 0;
+}
+
 unsigned RequestedLaps() {
     wchar_t text[8]{};
     const auto length=GetEnvironmentVariableW(L"DIRT3VR_DIRECT_LAPS",text,8);
@@ -63,7 +71,8 @@ void Tick(void (*log)(const char*,...)) {
     const bool control=installed.load(std::memory_order_acquire);
     const bool back=returnInstalled.load(std::memory_order_acquire);
     const bool conditions=conditionsInstalled.load(std::memory_order_acquire);
-    if(!(laps && control) && !back && !conditions) return;
+    const bool raceType=raceTypeInstalled.load(std::memory_order_acquire);
+    if(!(laps && control) && !back && !conditions && !raceType) return;
     auto* image=reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr));
     auto* active=reinterpret_cast<volatile uint8_t*>(image+benchmarkFlagRva);
     // Races started from the menus after a direct start keep the conditions they choose.
@@ -72,6 +81,13 @@ void Tick(void (*log)(const char*,...)) {
        WriteCode(image+conditionsRva,conditionsOriginal,conditionsCode,sizeof(conditionsOriginal),"Direct practice conditions restore",log)) {
         conditionsInstalled.store(false,std::memory_order_release);
         log("Direct practice conditions: benchmark mode off, the game's own conditions are back");
+    }
+    if(RestoreConditions(raceType,*active) &&
+       std::memcmp(image+raceTypeRva,raceTypeCode,sizeof(raceTypeCode))==0 && std::memcmp(image+eventTypeRva,eventTypeAny,sizeof(eventTypeAny))==0 &&
+       WriteCode(image+raceTypeRva,raceTypeOriginal,raceTypeCode,sizeof(raceTypeOriginal),"Direct practice race type restore",log) &&
+       WriteCode(image+eventTypeRva,eventTypeOriginal,eventTypeAny,sizeof(eventTypeOriginal),"Direct practice event type restore",log)) {
+        raceTypeInstalled.store(false,std::memory_order_release);
+        log("Direct practice race type: benchmark mode off, the game's own race setup is back");
     }
     if(laps && control) {
         auto* count=reinterpret_cast<volatile uint32_t*>(image+lapsRva);
@@ -113,6 +129,16 @@ bool Install(void (*log)(const char*,...)) {
                     WriteCode(image+conditionsRva,conditionsCode,conditionsOriginal,sizeof(conditionsCode),"Direct practice conditions",log)) {
                 conditionsInstalled.store(true,std::memory_order_release);
                 log("Direct practice conditions: weather %u, lighting %u while the benchmark start lasts",weather,lighting);
+            }
+        }
+        // Both or neither: with only one, the game would start another route or the wrong kind of race.
+        if(const auto type=RequestedRaceType()) {
+            if(!RaceTypeSitesMatch(image) || !RaceTypeCode(type,raceTypeCode)) log("Direct practice race type refused: race setup instructions differ; DiRT 3 starts Finland instead");
+            else if(WriteCode(image+eventTypeRva,eventTypeAny,eventTypeOriginal,sizeof(eventTypeAny),"Direct practice event type",log)) {
+                if(WriteCode(image+raceTypeRva,raceTypeCode,raceTypeOriginal,sizeof(raceTypeCode),"Direct practice race type",log)) {
+                    raceTypeInstalled.store(true,std::memory_order_release);
+                    log("Direct practice race type: %s while the benchmark start lasts",type==raceTypeGymkhana ? "gymkhana" : "joyride");
+                } else WriteCode(image+eventTypeRva,eventTypeOriginal,eventTypeAny,sizeof(eventTypeOriginal),"Direct practice event type restore",log);
             }
         }
         // The pause menu is separate: if only its site differs, the player still drives.
