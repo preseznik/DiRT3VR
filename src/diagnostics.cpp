@@ -10,6 +10,7 @@
 #include "desktop_seat.h"
 #include "anisotropic_filter.h"
 #include "cockpit_start.h"
+#include "start_view.h"
 #include "steering_shake.h"
 #include "wheel_rotation.h"
 #include "hide_driver.h"
@@ -337,6 +338,8 @@ void ObserveCreation(HRESULT result, ID3D11Device* device, IDXGISwapChain* chain
             ObserveFactory(device);
             if(state.supported) anisotropy::Install(device,Log);
             if(state.supported) cockpitstart::Install(Log);
+            if(state.supported && startview::RequestedStart()>=0) startview::InstallStart(Log);
+            if(state.supported) startview::InstallRecorder(Log);
             if(state.supported && InteractiveVrEnabled()) InstallHudHooks(device,Log);
         }
         if(chain) Attach(chain);

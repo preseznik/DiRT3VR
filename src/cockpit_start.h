@@ -12,10 +12,10 @@
 // - The start-sequence camera event (vtable 0xe9dea0 slot 9, 0x53bc10) stores the current view's
 //   name (0x53bcbd-0x53bcc4, into its +0x40), then switches to chase_close twice (0x53bcc9-0x53bd62);
 //   its end (vtable 0xe9ded8 slot 2, 0x53bd70) selects the stored view by name again (0x53bdea).
-// - The view itself comes from the data store's "current_camera" name (read at 0x557e88, matched
-//   against the car's views). Its default, set at 0x59fb31 in the data defaults (0x59f730, next to
-//   the default player names), is "chase_close"; run 20261103-230530 showed skipping both switches
-//   alone still starts in the chase view.
+// - The view itself comes from the data store's "current_camera" name (selected on the car by
+//   0x5c3fb0, saved at 0x557e88; start_view.h). Its default, set at 0x59fb31 in the data defaults
+//   (0x59f730, next to the default player names), is "chase_close"; run 20261103-230530 showed
+//   skipping both switches alone still starts in the chase view.
 // With DIRT3VR_START_IN_COCKPIT=1 the start sequence stores "head-cam" as the view to go back to and
 // jumps past its switches (the stack is balanced at the jump's target), so its end selects the
 // cockpit; the default pushes "head-cam" too. The race setup keeps DiRT 3's own chase_close: it also

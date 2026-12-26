@@ -301,7 +301,7 @@ Public NotInheritable Class UpdatePreferences
         Dim backup = Path.Combine(context.UserRoot, "updates", "rollback-preferences", DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", Globalization.CultureInfo.InvariantCulture) & "-" & Guid.NewGuid().ToString("N"))
         SafeFiles.NoLinks(backup)
         Directory.CreateDirectory(backup)
-        For Each name In {"settings.json", "window-preferences.json", "update-preferences.json"}
+        For Each name In {"settings.json", "window-preferences.json", "update-preferences.json", "last-view-vr.txt", "last-view-monitor.txt"}
             Dim source = Path.Combine(context.UserRoot, name)
             SafeFiles.NoLinks(source)
             If File.Exists(source) Then File.Copy(source, Path.Combine(backup, name))
